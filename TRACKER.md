@@ -15,7 +15,7 @@
 | 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 46/46 | ✅ 9/9 | ✅ | ✅ 已过 | https://zr6vv3h2bn8e3.space.mcode.cn | 已交付 |
 | 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 43/43 | ✅ 7/7 | ✅ | ✅ 已过 | https://3kvg1airu5chk.space.mcode.cn | 已交付 |
 | 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://jueu578et2o4k.space.mcode.cn | 已交付 |
-| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 39/39 | ✅ 2/2 | ✅ | ⏳ 待修复 | https://rhgu3kwxcpak6.space.mcode.cn | 已交付 |
+| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 48/48 | ✅ 2/2 | ✅ | ✅ 已过 | https://w926zl3ou2xcg.space.mcode.cn | 已交付 |
 | 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://p8lzhxknhoedg.space.mcode.cn | 已交付 |
 | 7 | Ripple Song 涟歌 | 波场物理解谜（新立项） | 你不能点亮目标，你只能移动波：160×90 波动方程场 + 相干波源 + 礁石吸收 + 驻波干涉 + 共鸣点阈值点亮 | `games/ripple-song/` | ✅ 32/32 | ✅ 7/7 | ✅ | ✅ 已过 | https://1kmv6wsqypd39.space.mcode.cn | 已交付 |
 
@@ -27,7 +27,7 @@
 | element-forge | 46 | 9 | 19 | ✅ | ✅ 已过（含 4 处结构性空洞修复） |
 | angler-almanac | 43 | 7 | 16 | ✅ | ✅ 已过（审计 9 项缺陷 + 4 项盲区全修，含起竿窗口判负） |
 | tetra-cascade | 56 | 6 | 21 | ✅ | ✅ 已过（**修掉 2 条 P0**：消行后堆叠上下翻转「一消行就死」+ I 块贴右墙转不动；另修 3 条 P1 / 2 条 P2 与 6 项打磨） |
-| ball-foundry | 39 | 2 | 0 | ✗ | ⏳ 待修（**审计已就绪**：`docs/audit/ball-foundry.md` + 两个可复现审计脚本；下一步按报告修 P0 僵尸堆 / P1 成就空洞） |
+| ball-foundry | 48 | 2 | 22 | ✅ | ✅ 已过（**修掉 1 条致命 P0「僵尸堆」+ 2 条 P1 + 3 条 P2**；挖出 3 个真物理缺陷） |
 | townscript | 42 | 6 | 20 | ✅ | ✅ 已过（3 条 P0 存档级缺陷已修） |
 | ripple-song | 32 | 7 | 20 | ✅ | ✅ 已过（四道门禁全绿，端到端可真实通关） |
 
@@ -48,7 +48,7 @@
 | element-forge | ✅ 已补齐（proposal/design/plan/acceptance，19 项 F-ID） | 已修：F-015 每日灵感产物卡渲染成 `配方: undefined + undefined`、F-010 配方手册是死文本（README 承诺「方便复现」但条目点不动）、F-016 搜索无结果与「还没发现任何元素」共用同一句提示；已补 `composeImprovised` / `computeGenerations` / `morphemesFor` / `describeElement` / `computeStats` 五个零覆盖逻辑函数的行为断言；已修视觉：雾家族 4 元素共用 🌫️ 渲染成无特征白块、桌面左栏比右栏短约 900px 留白、toast 压住移动端原料槽。**门禁全绿后又被另一会话的审计报告 (`docs/audit/element-forge.md`) 查出 4 处结构性空洞，已全部修掉**：每日保底跨日清零导致**永远攒不到阈值**（每日上限 5 < 阈值 12，旧逻辑 365 天 pity 最高仅 5）、拖拽入槽是死代码（chip 是 `<button>` 默认不可拖）、`chain_hint` 文案从未渲染、搜索查不到未发现词条 | ✅ 已过 |
 | angler-almanac | ✅ 已补齐（proposal/design/plan/acceptance，16 项 F-ID） | **已审计并修完**（`docs/audit/angler-almanac.md`，审计时测试 45/45 全绿但游戏有洞）：**P0** 起竿窗口超时判负根本不存在（`onHookTimeout` 死代码）→ 卷线器升级零作用、失误统计恒为 0、"抢时机"玩法核心被架空。**本轮已修 9 项缺陷**：起竿窗口判负（`hookWindowOpen` 纯函数 + 超时定时器 + `doHook` 兜底）、饵 Lv.5 显示 `undefined Lv.5`、饵文案「等待更久」与实现相反、幸运漏加权稀有档（文案说稀有但 `LUCK` 无 `r`）、断线后产物卡仍剧透鱼种体长、跳过链接未国际化、遛鱼命中无视觉反馈、投竿/失手/断线统计 UI 从不展示、卷线器零作用；**另修 3 处打磨**：张力条填充条与轨道两套红打架、同屏重复提示、场景信息密度过低。**补 4 项测试盲区**（超时路径零覆盖、卷线器只测纯函数、失败结算无断言、bait Lv.5 无覆盖），并新增 5 条端到端用例 | ✅ 已过 |
 | tetra-cascade | ✅ 已补齐（proposal/design/plan/acceptance，21 项 F-ID） | **已审计并修完**（`docs/audit/tetra-cascade.md`，审计时 42/42 全绿但游戏有洞）。**2 条 P0**：① **每次消行把整个堆叠上下翻转** —— `clearRows()` 从下往上重建棋盘且空行补在底部，方块刚垒到底部，第一次消行后瞬间跳到棋盘顶部、下一块出生即撞死，**核心循环「一消行就死」**（早期用例只断言「消行后还剩几个格子」，翻转不改变计数，所以完全没拦住）；② `I` 块贴最右列时**旋转彻底失败**（踢墙表只到 ±2 列，而 I 块横放要占 4 列，需要 -3）→ 玩家卡死。**3 条 P1**：落地判定被绑在重力节拍（1 级 1000ms 一拍），「落地后 0.5s 缓冲」实际最长 1.5s 且玩家微调不算续命；首屏遮罩 82% 不透明把 609px 高的棋盘全盖住；首屏「下一个」预览栏整栏为空。**2 条 P2**：首次单行消行也拿了连消奖励；HUD 没有落子计数。**复核阶段追加 6 项**：事件条是 `fixed; top:78px` 的浮层、**正好压住 HUD 四格数字**（桌面与移动截图都拍到了）；移动端提示键盘按键；桌面常驻触控按钮条；预备队列实际只有 4 个（文档写 5）；幽灵块太淡看不出落点；棋盘上半区没有信息量。全部已修并补断言 | ✅ 已过 |
-| ball-foundry | ❌ 全缺 | **已审计**（`docs/audit/ball-foundry.md`，审计时 41/41 测试全绿但游戏有洞）。**P0 僵尸堆**：同一列投到**第 10 颗**起整摞球永不休眠（速度 0.72~1.86 > 落定阈值 0.6，`restFrames` 恒为 0）→ 不落定 → **不结算铜钱** → `isOverflowing()` 只数**沉睡**的球 → **永不判负** → 本局变成可以无限投球却什么都不发生的僵尸局；叠加「碰撞位置修正在边界钳制之后」，球还会被**挤出罐口**（截图 `docs/audit/ball-foundry-zombie.png`）。**点「投放」按钮就是同一列连投** —— 玩家最自然的玩法。**P1**：「三次爆破」成就**不可达**（表现层把 burst 上报成 settle，`stats.bursts` 恒为 0）；「堆叠四十」晚一事件解锁（`finishRun` 不评估成就）。**P2**：`stackHeight()` 是死代码且注释与实现相反；HUD 没有堆叠高度读数；火球落在堆上打不出爆裂。**另澄清历史疑点**：「投放 26 个球只落定 1 颗」是**测量误差**（球要 ~2.4s 才落定），散布投放实测 12/12 全部落定；headless Chromium 实测 **59fps**，物理没有被拖慢 | ⏳ 待修复 |
+| ball-foundry | ✅ 已补齐（proposal/design/plan/acceptance，22 项 F-ID） | **已审计并修完**（`docs/audit/ball-foundry.md`，审计时 41/41 测试全绿但游戏有洞）。**P0 僵尸堆**：同一列投到**第 10 颗**起整摞球永不休眠（速度 0.72~1.86 > 落定阈值 0.6）→ 不落定 → **不结算铜钱** → `isOverflowing()` 只数沉睡球 → **永不判负** → 本局变成可以无限投球却什么都不发生的僵尸局；叠加「碰撞位置修正在边界钳制之后」，球还被**挤出罐口**（截图 `docs/audit/ball-foundry-zombie.png`）。**点「投放」按钮就是同一列连投** —— 玩家最自然的玩法。**顺着 P0 又挖出 3 个真物理缺陷**：① 落定判据测错了量（紧密堆叠里瞬时速度在 0.9~3.1 之间抖，但**净位移是 0**）→ 改成窗口净位移 + 要求有支撑；② 位置修正量 `(overlap - slop)` 能为负 → 把相切的两颗球往里拉 → 每帧交换位置；③ 重合的球（`d2<1e-9`）被跳过 → 永远粘在一起。**P1**：「三次爆破」成就**不可达**（表现层把 burst 上报成 settle）；「堆叠四十」晚一事件解锁。**P2**：HUD 没有「距线」读数（移动端还会被挤出首屏）；`stackHeight()` 死代码且注释与实现相反；火球几乎打不出爆裂。全部已修并补 11 条回归/契约用例 | ✅ 已过 |
 | townscript | ✅ 已补齐（proposal/design/plan/acceptance，20 项 F-ID） | **本轮自建审计**（`docs/audit/townscript.md`，审计时 36+3 全绿但有 3 条 P0）：**P0** 拓地后刷新整座城被静默丢弃（城镇代码不记拓地等级，解码按 level 0 校验长度必失败）、切换「自由/每日」模式直接覆盖存档把玩家建的城永久毁掉、每日模式状态刷新即丢；**P1** 还原外来城镇白嫖「初基」里程碑（代码不带建造计数）、解码失败静默吞掉；另修「拓地后旧城被搬到网格左上角」。已全部修掉并补端到端用例 | ✅ 已过 |
 
 ### 已确认的问题性质（重要）
@@ -102,28 +102,28 @@ element-forge 38/38、angler-almanac 45/45 全绿，但存在
 桌面 + 移动四张截图（首屏 / 通关态）已人工核对。
 部署 https://1kmv6wsqypd39.space.mcode.cn（curl 200）。
 
-**下一轮目标**：`ball-foundry`（落球坊）**四道门禁**——
-审计本轮已自建完成（`docs/audit/ball-foundry.md`，附可复现的审计脚本
-`docs/audit/ball-foundry.audit.mjs` / `.audit.browser.mjs` 与现场证据截图
-`docs/audit/ball-foundry-zombie.png`）。
-按报告修：① **P0 僵尸堆**（睡眠判定改接触组集体休眠 / 溢出判定统计所有球 /
-位置修正后补边界钳制）；② **P1** 表现层按 `type:'burst'` 上报 + `finishRun` 补成就评估；
-③ **P2** `stackHeight()` 语义与注释对齐并接进 HUD、堆叠高度读数、火球在堆上也能爆。
-`tetra-cascade` 已于 2026-11-29 走完四道门禁并交付（21 项 F-ID 四向追溯完整、56 条测试全绿、
-难度契约三档实测 44 行 / 0 行 / 挂机 99 秒判负零分、四张截图人工核对过）。
-存量待修清单里现在只剩 `ball-foundry` 一款。
+**阶段 A（存量 6 款）已于 2026-11-29 收官**：6 款全部走完四道门禁并交付 ——
+kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、ripple-song、ball-foundry
+共 7 款全部 `gate.mjs` 通过（ball-foundry 是最后一款）。
 
-> ⚠️ tetra-cascade 这次审计给出的最重要教训，值得抄进其它存量款的审计里：
-> **「重建数组」的函数必须问一句索引方向。**
-> 那次 42/42 全绿的测试之所以没抓住 P0，是因为它只断言**计数**
-> （消行后还剩几个格子）—— 翻转不改变任何格子的计数。
-> 计数类断言对「位置错了」这类缺陷完全无感，必须断言**位置**。
-> 同理，任何「清空 / 重建」的逻辑都要交叉验证一遍**渲染层读的索引方向**是否与逻辑层一致。
+**ball-foundry 已完成**（2026-11-29）：四道门禁全绿，22 项 F-ID 四向追溯完整，50 条测试全绿，
+难度契约三档实测 **90 颗（轮转铺开）/ 20 颗（同列不规划）/ 0 颗（挂机零产出）**，
+四张截图人工核对过，部署 https://w926zl3ou2xcg.space.mcode.cn（curl 200，线上浏览器实测 8/8 全部落定并结算铜钱）。
 
-> ⚠️ ball-foundry 这次审计给出的第二条教训：**物理堆叠的测试必须复刻真实时序**。
-> 「先投完再跑物理」与「投放与物理交错」是两种完全不同的局面 ——
-> 前者球同时落下、互相支撑得很好，后者会形成真实的柱状堆。
-> 用前者去测，就漏掉了「第 10 颗起整摞球永不休眠」这个 P0。
+> ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
+> ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
+>    但球的**净位移是 0**。要用「窗口净位移」判，而且要用**窗口起点**而不是每帧重置的参考点。
+> ② **位置修正量不能为负**：`(overlap - slop)` 在重叠量小于 slop 时是负的，
+>    会把两颗相切的球往里拉 → 每帧交换位置 → 谁也停不下。修正量必须钳成非负。
+> ③ **完全重合的球不能跳过**：`d2 < 1e-9` 时法向没有定义，跳过会让它们永远粘在一起，
+>    邻居的接触判定跟着一起退化。要给一个确定性的分离方向。
+
+**下一轮目标**：由用户对 tetra-cascade 的答复决定 ——
+① 若选「重做核心」：按四道门禁重开 `tetra-cascade` 的核心重设计（候选内核：方块即装置 / 流沙化 / 重力可编辑）；
+② 若选「保持定位」：存量线已收官，按「每轮执行清单」第 3 条从 `docs/research/opengame-catalog.tsv`
+   （277 款已验证玩法机制）里挑新立项；
+③ 无论哪种，**继续按四道门禁走**，并保留这一轮的两条方法论：
+   物理堆叠的测试必须复刻「投放与物理交错」的真实时序；计数类断言对「位置错了」这类缺陷完全无感。
 
 ## 已部署
 
@@ -133,7 +133,7 @@ element-forge 38/38、angler-almanac 45/45 全绿，但存在
 | Element Forge | https://zr6vv3h2bn8e3.space.mcode.cn | 2026-11-26（门禁修复 + 审计空洞修复后重新部署；前一版 https://glihx7ovioszc.space.mcode.cn，首版 https://h3insrj3ydjpe.space.mcode.cn） |
 | Angler's Almanac | https://sw066j4tihcyh.space.mcode.cn | 2026-11-25 |
 | Tetra Cascade | https://jueu578et2o4k.space.mcode.cn | 2026-11-29（四道门禁全绿 + 消行翻转 P0 修复 + 打磨后重新部署；前一版 https://lev4sx9p9ts9d.space.mcode.cn，旧地址 https://y9d2m3o4y6ve9.space.mcode.cn） |
-| Ball Foundry | https://rhgu3kwxcpak6.space.mcode.cn | 2026-11-25 |
+| Ball Foundry | https://w926zl3ou2xcg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 打磨后重新部署；前一版 https://rhgu3kwxcpak6.space.mcode.cn） |
 | Townscript 城痕 | https://p8lzhxknhoedg.space.mcode.cn | 2026-11-27（门禁 + P0 存档缺陷修复后重新部署；旧地址 https://5bqw3wzkboaey.space.mcode.cn） |
 | Ripple Song 涟歌 | https://1kmv6wsqypd39.space.mcode.cn | 2026-11-28（四道门禁全绿：逻辑层 + WebGL2 + 粒子层 + 音频手感层 + 交付验收；前一版 https://y954pn14420m8.space.mcode.cn） |
 
@@ -241,9 +241,8 @@ element-forge 38/38、angler-almanac 45/45 全绿，但存在
 ## 每轮执行清单
 
 1. 读取本文件，确认上一轮是否收尾；若有 `开发中` 条目，**接着做**而不是开新坑
-2. **阶段 A 未完成前不开新游戏**：存量 6 款里只剩 1 款（ball-foundry）
-   没过门禁，且**连审计报告都还没有**，必须先自建审计再修。
-   （tetra-cascade 已于 2026-11-29 过完四道门禁并交付）
+2. **阶段 A 已收官**（2026-11-29）：存量 6 款全部过完四道门禁并交付。
+   接下来按用户对 tetra-cascade 核心重设计的答复决定下一轮做什么。
 3. 选候选：优先查 `docs/research/opengame-catalog.tsv`（277 款已验证玩法机制）
 4. **先做立项评审**（`docs/proposal.md`）：核心循环引擎 / 独特钩子（Signature Twist + Peak Moment）/
    参考调研，三节缺一不可，`node scripts/design-review.mjs` 必须过
