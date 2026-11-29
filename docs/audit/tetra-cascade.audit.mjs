@@ -6,7 +6,7 @@ import {
   softDrop, hardDrop, holdPiece, lockPiece, tick, ghostY, collides,
   pieceCells, gravityInterval, mulberry32, hashString, dailySeed,
   createProfile, accumulate, emptySnapshot, snapshot, dexProgress,
-  serializeProfile, deserializeProfile, recordGame,
+  serializeProfile, deserializeProfile, recordGame, clearRows,
 } from '../../games/tetra-cascade/src/logic.js';
 
 const problems = [];
@@ -58,8 +58,8 @@ console.log('\n=== B. 7-bag：同一种方块的最长缺席 ===');
 console.log('\n=== C. 踢墙表：贴边旋转能否救回 ===');
 {
   const kicks = [...KICKS].sort((a, b) => a - b);
-  JSON.stringify(kicks) === JSON.stringify([-2, -1, 0, 1, 2])
-    ? ok(`踢墙表 = ${KICKS.join('/')}（README 承诺 0/±1/±2）`) : bad(`踢墙表异常：${KICKS}`);
+  JSON.stringify(kicks) === JSON.stringify([-3, -2, -1, 0, 1, 2, 3])
+    ? ok(`踢墙表 = ${KICKS.join('/')}（含 -3：I 块横放要占 4 列，贴右墙时需要退 3 列）`) : bad(`踢墙表异常：${KICKS}`);
 
   // 空棋盘上把方块贴到左墙 / 右墙，看旋转能否救回（这才是「踢墙」的场景；
   // 把棋盘填满再试旋转，那是没有空间的死局，不是踢墙问题）
@@ -169,8 +169,9 @@ console.log('\n=== F. 消行计分 / 连击 / 等级 / 重力 ===');
   g.board[19][9] = 'i';
   g.active = { id: 'i', rot: 0, x: 9, y: 18 };
   const ev = lockPiece(g);
-  const expect = LINE_SCORES[1] * 2 + COMBO_SCORE * 2 * 2;
-  ev.gained === expect ? ok(`连击计分 ${ev.gained} = 100×2 + 50×2×2`) : bad(`连击计分异常：${ev.gained}，期望 ${expect}`);
+  // 连消奖励按「本次消行之前的连击数」计：combo=1 表示此前已连消过 1 次
+  const expect = LINE_SCORES[1] * 2 + COMBO_SCORE * 1 * 2;
+  ev.gained === expect ? ok(`连击计分 ${ev.gained} = 100×2 + 50×1×2`) : bad(`连击计分异常：${ev.gained}，期望 ${expect}`);
 }
 {
   const g = createGame(5);
@@ -254,6 +255,40 @@ console.log('\n=== J. 中途刷新不丢进度（增量并入档案）===');
   const applied = accumulate(p, cur, emptySnapshot(), '2026-11-27', false, false);
   applied.profile.best.score === cur.score ? ok(`中途已把分数并入档案（${applied.profile.best.score}）`) : bad('中途未同步分数');
   applied.profile.stats.pieces > 0 ? ok(`中途已把落子数并入档案（${applied.profile.stats.pieces}）`) : bad('中途未同步落子数');
+}
+
+console.log('\n=== K. 消行后堆叠位置（防上下翻转）===');
+{
+  // 早期 clearRows 从下往上重建棋盘且把空行补在底部 —— 每次消行整个堆叠被翻转，
+  // 症状是「一消行就死」：方块刚垒到底部，消行后瞬间跳到棋盘顶部，下一块出生即撞死。
+  // 计数类断言（消行后还剩几个格子）完全看不出翻转，必须断言**位置**。
+  const g = createGame(77);
+  g.board[19][0] = 'i';
+  g.board[19][1] = 'i';
+  g.board[15][2] = 't';
+  g.board[10][3] = 'o';
+  g.board[12] = new Array(BOARD_W).fill('s');
+  const next = clearRows(g.board, [12]);
+
+  const bottomKept = next[BOARD_H - 1][0] === 'i' && next[BOARD_H - 1][1] === 'i';
+  bottomKept ? ok('消行后底部方块仍在最底行（未翻转）') : bad('消行后底部方块消失了 —— 堆叠被上下翻转');
+
+  const aboveFell = next[11][3] === 'o';
+  aboveFell ? ok('被消行上方的方块下移一行') : bad('被消行上方的方块没有下移（消行语义错误）');
+
+  const belowStayed = next[15][2] === 't';
+  belowStayed ? ok('被消行下方的方块原地不动') : bad('被消行下方的方块被挪动了（消行语义错误）');
+
+  const topEmpty = next.slice(0, 8).every((row) => row.every((v) => v === null));
+  topEmpty ? ok('消行后空行补在顶部') : bad('消行后顶部没有补空行');
+
+  // 对局层面：真的消掉最底一行后不能判负
+  const g2 = createGame(78);
+  for (let c = 0; c < 8; c += 1) g2.board[BOARD_H - 1][c] = 'j';
+  g2.active = { id: 'o', rot: 0, x: 8, y: BOARD_H - 2 };
+  const ev = lockPiece(g2);
+  const stillAlive = ev.cleared === 1 && g2.over === false && g2.board[BOARD_H - 1][8] === 'o';
+  stillAlive ? ok('消掉最底一行后对局继续，堆叠留在底部') : bad('消掉最底一行后堆叠跳位或直接判负（"一消行就死"）');
 }
 
 console.log('\n=== 结论 ===');

@@ -121,7 +121,9 @@ test('浏览器冒烟测试', { skip: chromium ? false : 'playwright 不可用' 
 test('触控按钮能完成一次落子', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
   const { server, port } = await startServer(root);
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  // 必须开触摸上下文：触控按钮条只在触摸设备上显示
+  // （CSS 里 pointer:fine + hover:hover 的桌面设备会把 .controls 隐藏）
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true, locale: 'zh-CN' });
   const page = await context.newPage();
 
   const pageErrors = [];
@@ -173,5 +175,204 @@ test('移动端视口下布局不溢出', { skip: chromium ? false : 'playwright
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   assert.ok(overflowAfter <= 2, `开始游戏后移动端横向溢出 ${overflowAfter}px`);
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});
+
+/** @covers F-020 */
+test('首屏看得见棋盘：「下一个」有占位框，HUD 五项齐全', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#board .cell');
+
+  // 1) 菜单遮罩必须够淡，玩家开箱就能看到棋盘网格
+  const overlay = await page.evaluate(() => {
+    const el = document.getElementById('overlay');
+    const m = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []);
+    // rgb() 没有 alpha 分量 = 不透明；只有 rgba() 才带 alpha
+    const alpha = m.length >= 4 ? Number(m[3]) : 1;
+    return { alpha, state: el.dataset.state };
+  });
+  assert.equal(overlay.state, 'menu', `首屏遮罩状态应为 menu，实际 ${overlay.state}`);
+  assert.ok(overlay.alpha <= 0.4, `菜单遮罩不透明度 ${overlay.alpha}，应 ≤ 0.4 才看得见棋盘`);
+
+  // 2) 棋盘本身要真的在页面上（有尺寸），不能被压成 0
+  const boardSize = await page.evaluate(() => {
+    const r = document.getElementById('board').getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height) };
+  });
+  assert.ok(boardSize.w > 200 && boardSize.h > 400, `棋盘尺寸异常 ${boardSize.w}×${boardSize.h}`);
+
+  // 3) 首屏「下一个」要有 3 个占位框（不能整栏空着，和旁边的「暂存」不对称）
+  const nextSlots = await page.locator('#next-box > *').count();
+  assert.equal(nextSlots, 3, `首屏「下一个」应有 3 个占位框，实际 ${nextSlots}`);
+
+  // 4) HUD 五项：分数 / 等级 / 行数 / 连击 / 落子
+  const hudLabels = await page.evaluate(
+    () => Array.from(document.querySelectorAll('#hud .hud-item dt')).map((n) => n.textContent.trim()),
+  );
+  assert.equal(hudLabels.length, 5, `HUD 应有 5 项，实际 ${hudLabels.length}: ${hudLabels.join('/')}`);
+  for (const need of ['分数', '等级', '行数', '连击', '落子']) {
+    assert.ok(hudLabels.includes(need), `HUD 缺少「${need}」，实际 ${hudLabels.join('/')}`);
+  }
+
+  // 5) 事件条不能压住 HUD（它是 HUD 下方的文档流一行）
+  const toastBox = await page.evaluate(() => {
+    const t = document.getElementById('toast');
+    const hud = document.getElementById('hud');
+    const tr = t.getBoundingClientRect();
+    const hr = hud.getBoundingClientRect();
+    return { toastBottom: tr.bottom, toastTop: tr.top, hudBottom: hr.bottom, visible: getComputedStyle(t).visibility };
+  });
+  assert.ok(toastBox.toastTop >= toastBox.hudBottom - 1, '事件条不能压住 HUD 数字');
+  assert.equal(toastBox.visible, 'hidden', '没有事件时事件条应不可见（但仍占位）');
+
+  // 6) 桌面（鼠标）设备上不该常驻触控按钮条
+  assert.equal(await page.locator('.controls').isVisible(), false, '桌面设备上应隐藏触控按钮条');
+
+  // 7) 图鉴里程碑徽标要写清目标（当前/目标），不能只写名字
+  const miles = await page.evaluate(
+    () => Array.from(document.querySelectorAll('#dex .dex-item:first-child .mile')).map((n) => n.textContent.trim()),
+  );
+  assert.equal(miles.length, 3, `每种方块应有 3 条里程碑徽标，实际 ${miles.length}`);
+  assert.ok(
+    miles.some((t) => /\d+\/\d+/.test(t)),
+    `里程碑徽标应写清目标进度（当前/目标），实际 ${miles.join(' / ')}`,
+  );
+
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});
+
+/** @covers F-019 */
+test('三语切换：文案与 html[lang] 同步，切语言刷新后保留', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#board .cell');
+  assert.equal(await page.getAttribute('html', 'lang'), 'zh-CN', '默认应为中文');
+
+  // 切到英文
+  await page.click('.lang-btn[data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en', 'html[lang] 应变为 en');
+  assert.equal((await page.textContent('#start-btn')).trim(), 'PLAY', '开始按钮应变成英文');
+  const enLabels = await page.evaluate(
+    () => Array.from(document.querySelectorAll('#hud .hud-item dt')).map((n) => n.textContent.trim()),
+  );
+  for (const need of ['Score', 'Level', 'Lines', 'Combo', 'Pieces']) {
+    assert.ok(enLabels.includes(need), `英文 HUD 缺少「${need}」，实际 ${enLabels.join('/')}`);
+  }
+
+  // 刷新后语言保留
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#board .cell');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en', '刷新后语言应保留');
+  assert.equal((await page.textContent('#start-btn')).trim(), 'PLAY', '刷新后按钮文案仍是英文');
+
+  // 切到日文
+  await page.click('.lang-btn[data-lang="ja"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'ja');
+  assert.equal(await page.getAttribute('html', 'lang'), 'ja', 'html[lang] 应变为 ja');
+  const jaLabels = await page.evaluate(
+    () => Array.from(document.querySelectorAll('#hud .hud-item dt')).map((n) => n.textContent.trim()),
+  );
+  assert.ok(jaLabels.length === 5, `日文 HUD 应有 5 项，实际 ${jaLabels.length}`);
+
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});
+
+/** @covers F-021 */
+test('音效现场合成：会创建振荡器，且整局不请求任何音频文件', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  // 触控按钮条只在触摸设备上出现（CSS: pointer fine + hover hover 时隐藏），
+  // 所以这条用例必须开触摸上下文才能点到那排按钮。
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  // 拦截振荡器创建次数，验证音效确实是「现场合成」而不是播放素材
+  await page.addInitScript(() => {
+    window.__audioProbe = { oscillators: 0 };
+    const patch = (Ctor) => {
+      if (!Ctor || !Ctor.prototype) return;
+      const orig = Ctor.prototype.createOscillator;
+      Ctor.prototype.createOscillator = function (...args) {
+        window.__audioProbe.oscillators += 1;
+        return orig.apply(this, args);
+      };
+    };
+    patch(window.AudioContext);
+    patch(window.webkitAudioContext);
+  });
+
+  const audioRequests = [];
+  page.on('request', (req) => {
+    if (/\.(mp3|ogg|wav|m4a|aac|flac|opus)(\?|$)/i.test(req.url())) audioRequests.push(req.url());
+  });
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.click('#start-btn');
+  await page.waitForFunction(() => document.getElementById('board').dataset.piece);
+
+  // 键盘：移动 + 旋转 + 硬降
+  const xBefore = Number(await page.getAttribute('#board', 'data-x'));
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(
+    (x) => Number(document.getElementById('board').dataset.x) !== x,
+    xBefore,
+  );
+  assert.notEqual(Number(await page.getAttribute('#board', 'data-x')), xBefore, '方向键应能移动方块');
+
+  const rotBefore = Number(await page.getAttribute('#board', 'data-rot'));
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(
+    (r) => Number(document.getElementById('board').dataset.rot) !== r,
+    rotBefore,
+  );
+  assert.notEqual(Number(await page.getAttribute('#board', 'data-rot')), rotBefore, '旋转键应能改变朝向');
+
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => Number(document.getElementById('board').dataset.pieces) >= 1);
+  const filledAfterDrop = await page.locator('#board .cell.p').count();
+  assert.ok(filledAfterDrop >= 4, `硬降后棋盘应留下方块，实际 ${filledAfterDrop}`);
+
+  // 触屏按钮：移动 + 硬降
+  await page.click('.ctl[data-act="left"]');
+  await page.click('.ctl[data-act="drop"]');
+  await page.waitForFunction(() => Number(document.getElementById('board').dataset.pieces) >= 2);
+
+  const probe = await page.evaluate(() => window.__audioProbe);
+  assert.ok(probe.oscillators > 0, `落子/移动应创建振荡器节点，实际 ${probe.oscillators}`);
+  assert.deepEqual(audioRequests, [], `不应请求任何音频文件，实际请求了 ${audioRequests.join(' | ')}`);
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
 });

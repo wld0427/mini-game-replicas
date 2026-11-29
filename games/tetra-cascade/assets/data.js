@@ -120,6 +120,9 @@ export const PIECES = {
 /** 方块 id 顺序（也是 7-bag 的固定顺序）。 */
 export const PIECE_IDS = ['i', 'j', 'l', 'o', 's', 't', 'z'];
 
+/** 预备队列长度：取走一块后立刻补满，队列常驻这么多个。 */
+export const QUEUE_SIZE = 5;
+
 /** 消行计分表（再乘以等级）。 */
 export const LINE_SCORES = { 1: 100, 2: 300, 3: 500, 4: 800 };
 
@@ -138,7 +141,13 @@ export const LOCK_DELAY_MS = 500;
 export const LOCK_RESETS_MAX = 15;
 
 /** 旋转踢墙候选位移（自研简化踢墙表，非 SRS）。 */
-export const KICKS = [0, -1, 1, -2, 2];
+/**
+ * 简化踢墙表（列偏移量）。
+ * 必须包含 -3：I 块横放要占 4 列，竖着贴在最右列（x = 9）时，
+ * 转到横放需要退到 x ≤ 6，也就是 -3 的踢墙量 —— 表里没有这一项，
+ * I 块在那个位置就彻底转不动了。
+ */
+export const KICKS = [0, -1, 1, -2, 2, -3, 3];
 
 /** 方块图鉴里程碑（每个方块 3 条，全部解锁才算「全谱收藏」）。 */
 export const MILESTONES = [

@@ -27,6 +27,7 @@ import {
   MILESTONES,
   PIECES,
   PIECE_IDS,
+  QUEUE_SIZE,
   SOFT_DROP_SCORE,
 } from '../assets/data.js';
 
@@ -43,6 +44,7 @@ export {
   MILESTONES,
   PIECES,
   PIECE_IDS,
+  QUEUE_SIZE,
   SOFT_DROP_SCORE,
 };
 
@@ -97,6 +99,7 @@ export function shuffle(items, rng) {
  * 今日挑战的种子：同一天所有玩家一致。
  * @param {string} dateKey YYYY-MM-DD
  */
+/** @feature F-016 今日挑战：同一天所有人拿到同一条方块序列 */
 export function dailySeed(dateKey) {
   return hashString(`tetra-cascade#${dateKey}`);
 }
@@ -104,6 +107,7 @@ export function dailySeed(dateKey) {
 /* ── 棋盘 ───────────────────────────────────────────── */
 
 /** 创建空棋盘。 */
+/** @feature F-001 棋盘与方块数据：10×20 棋盘，7 种方块各 4 个旋转态 */
 export function createBoard() {
   const board = [];
   for (let r = 0; r < BOARD_H; r += 1) board.push(new Array(BOARD_W).fill(null));
@@ -159,18 +163,29 @@ export function findFullRows(board) {
 }
 
 /**
- * 消行：移除指定行并在顶部补空行。
+ * 消行：移除指定行，保留的行整体下落，空行补在顶部。
+ *
+ * 坐标约定：board[0] 是**最上面**一行（spawnPiece 把方块放在 y=0，
+ * 重力让 y 递增往下走）。所以消行后，被消行**上方**的行要整体下移一行，
+ * 被消行下方的行原地不动，最后在顶部补空行。
+ *
+ * 早期版本从下往上遍历再 push（且把空行补在底部），结果每次消行都会把
+ * 整个堆叠上下翻转 —— 方块刚垒到棋盘底部，第一次消行后瞬间跳到棋盘顶部，
+ * 核心循环当场失效。
  * @param {Array<Array<string|null>>} board
  * @param {number[]} rows
  */
+/** @feature F-010 消行与基础计分：消 1/2/3/4 行得 100/300/500/800，再乘等级 */
 export function clearRows(board, rows) {
   const set = new Set(rows);
-  const next = [];
-  for (let r = BOARD_H - 1; r >= 0; r -= 1) {
+  const kept = [];
+  for (let r = 0; r < BOARD_H; r += 1) {
     if (set.has(r)) continue;
-    next.push(board[r].slice());
+    kept.push(board[r].slice());
   }
-  while (next.length < BOARD_H) next.push(new Array(BOARD_W).fill(null));
+  const next = [];
+  for (let i = 0; i < BOARD_H - kept.length; i += 1) next.push(new Array(BOARD_W).fill(null));
+  for (const row of kept) next.push(row);
   return next;
 }
 
@@ -178,6 +193,7 @@ export function clearRows(board, rows) {
  * 某个等级下每下落一格需要的毫秒数（越高级越快，有下限）。
  * @param {number} level
  */
+/** @feature F-012 等级与重力加速：每消 10 行升一级，下落间隔 1000ms → 60ms 下限 */
 export function gravityInterval(level) {
   const l = Math.max(1, Math.floor(level));
   const seconds = Math.pow(0.8 - (l - 1) * 0.007, l - 1);
@@ -253,8 +269,9 @@ export function createGame(seed) {
  * 补满预备队列；袋子空了就重新洗一副（7 种各一）。
  * @param {Game} game
  */
+/** @feature F-002 F-003 7-bag 随机与预备队列：每袋七种各一，队列常驻 5 个 */
 export function refillQueue(game) {
-  while (game.queue.length < 5) {
+  while (game.queue.length < QUEUE_SIZE) {
     if (game.bag.length === 0) game.bag = shuffle(PIECE_IDS.slice(), game.rng);
     game.queue.push(game.bag.pop());
   }
@@ -265,6 +282,7 @@ export function refillQueue(game) {
  * @param {Game} game
  * @param {string} pieceId
  */
+/** @feature F-013 满盘判负：新方块无法入场即结束 */
 export function spawnPiece(game, pieceId) {
   const piece = PIECES[pieceId];
   const x = Math.floor((BOARD_W - piece.size) / 2);
@@ -280,10 +298,18 @@ export function spawnPiece(game, pieceId) {
   }
 }
 
-/** 从预备队列取下一个方块入场。 */
+/**
+ * 从预备队列取下一个方块入场。
+ *
+ * 顺序是「先取后补」：取走一块后立刻补满，队列长度才真正**常驻 5 个**。
+ * 早期版本是「先补后取」—— 补到 5 个再取走一个，队列在整局里始终只有 4 个，
+ * 与设计文档写下的「常驻 5 个」对不上。
+ * @param {Game} game
+ */
 export function spawnFromQueue(game) {
-  refillQueue(game);
+  if (game.queue.length === 0) refillQueue(game);
   const id = game.queue.shift();
+  refillQueue(game);
   spawnPiece(game, id);
 }
 
@@ -306,6 +332,7 @@ function resetLock(game) {
  * @param {number} dy
  * @returns {boolean} 是否移动成功
  */
+/** @feature F-004 移动与碰撞：越界或撞到已有方块时拒绝移动 */
 export function tryMove(game, dx, dy) {
   if (game.over || !game.active) return false;
   const { id, rot, x, y } = game.active;
@@ -327,6 +354,7 @@ export function tryMove(game, dx, dy) {
  * @param {number} dir 1 = 顺时针，-1 = 逆时针
  * @returns {boolean} 是否旋转成功
  */
+/** @feature F-005 旋转与踢墙：贴边旋转靠踢墙救回 */
 export function tryRotate(game, dir) {
   if (game.over || !game.active) return false;
   const { id, rot, x, y } = game.active;
@@ -347,6 +375,7 @@ export function tryRotate(game, dir) {
  * @param {Game} game
  * @returns {number} 本次得分
  */
+/** @feature F-008 软降与硬降：软降每格 +1 分，硬降每格 +2 分并立即锁定 */
 export function softDrop(game) {
   if (game.over || !game.active) return 0;
   const moved = tryMove(game, 0, 1);
@@ -360,6 +389,7 @@ export function softDrop(game) {
  * @param {Game} game
  * @returns {{points: number, event: object|null}}
  */
+/** @feature F-008 硬降：直接落到底并锁定 */
 export function hardDrop(game) {
   if (game.over || !game.active) return { points: 0, event: null };
   let cells = 0;
@@ -374,6 +404,7 @@ export function hardDrop(game) {
  * 预览落点（幽灵块）的行号。
  * @param {Game} game
  */
+/** @feature F-007 幽灵块：半透明预览当前方块的落点 */
 export function ghostY(game) {
   if (!game.active) return 0;
   const { id, rot, x } = game.active;
@@ -387,6 +418,7 @@ export function ghostY(game) {
  * @param {Game} game
  * @returns {boolean} 是否成功暂存
  */
+/** @feature F-006 暂存：存起当前方块，每块只能用一次 */
 export function holdPiece(game) {
   if (game.over || !game.active || game.holdUsed) return false;
   const current = game.active.id;
@@ -407,6 +439,7 @@ export function holdPiece(game) {
  * @param {Game} game
  * @returns {object} 结算事件
  */
+/** @feature F-010 F-011 消行计分与连击：连消额外 50 × (连击 − 1) × 等级 */
 export function lockPiece(game) {
   if (!game.active) return { cleared: 0, gained: 0, combo: 0, level: game.level, pieceId: null, over: game.over };
   const { id, rot, x, y } = game.active;
@@ -426,9 +459,13 @@ export function lockPiece(game) {
   if (cleared > 0) {
     game.board = clearRows(game.board, rows);
     game.lines += cleared;
-    game.combo += 1;
+    // 连消奖励按「本次消行之前」的连击数算：
+    // 一串连消里的第一次并没有「连消」，不该拿额外奖励。
+    // 早期版本先 combo += 1 再计分，于是首次消行也拿了 50×等级的奖励。
+    const chain = game.combo;
+    game.combo = chain + 1;
     if (game.combo > game.maxCombo) game.maxCombo = game.combo;
-    gained = (LINE_SCORES[cleared] || 0) * game.level + COMBO_SCORE * game.combo * game.level;
+    gained = (LINE_SCORES[cleared] || 0) * game.level + COMBO_SCORE * chain * game.level;
     if (cleared === 4) game.tetrises += 1;
     game.linesBy[id] = (game.linesBy[id] || 0) + cleared;
     if (game.combo > (game.comboBy[id] || 0)) game.comboBy[id] = game.combo;
@@ -465,6 +502,7 @@ export function lockPiece(game) {
  * @param {number} dtMs
  * @returns {object|null} 若本帧发生锁定则返回结算事件
  */
+/** @feature F-009 锁定延迟与续命：落地后 0.5s 缓冲，移动/旋转可续命，最多 15 次 */
 export function tick(game, dtMs) {
   if (game.over || !game.active) return null;
   const interval = gravityInterval(game.level);
@@ -478,6 +516,15 @@ export function tick(game, dtMs) {
       game.grounded = false;
       game.lockTimer = 0;
     } else {
+      game.grounded = true;
+    }
+  } else {
+    // 落地判定必须每帧做，不能等重力节拍。
+    // 早期版本只在重力到点时判一次，1 级是 1000ms 一拍 —— 于是
+    // 「落地」到「被判定为落地」之间有最长 1s 的空窗：方块还没被标记为落地，
+    // resetLock() 直接 return，玩家的微调**不算续命**，锁定时间照走。
+    const { id, rot, x, y } = game.active;
+    if (collides(game.board, id, rot, x, y + 1)) {
       game.grounded = true;
     }
   }
@@ -515,6 +562,7 @@ export function createProfile() {
 }
 
 /** 全局成就定义。 */
+/** @feature F-015 成就系统：8 项成就按进度解锁且只解锁一次 */
 export const ACHIEVEMENTS = [
   { id: 'first_piece', icon: '🧱', en: 'First Drop', zh: '初次落子', ja: '初落下', test: (p) => p.stats.pieces >= 1 },
   { id: 'first_clear', icon: '✨', en: 'First Clear', zh: '首消达成', ja: '初消去', test: (p) => p.stats.lines >= 1 },
@@ -532,6 +580,7 @@ export const ACHIEVEMENTS = [
  * @param {string} pieceId
  * @returns {Record<string, boolean>}
  */
+/** @feature F-014 方块图鉴里程碑：7 种 × 3 条 = 21 条 */
 export function milestoneState(profile, pieceId) {
   const record = profile.pieces[pieceId] || { used: 0, lines: 0, maxCombo: 0 };
   const out = {};
@@ -590,6 +639,7 @@ export function emptySnapshot() {
  * @param {boolean} final 是否为本局收尾（收尾时才结算最佳纪录）
  * @returns {{profile: Profile, unlocked: object[], milestones: object[]}}
  */
+/** @feature F-018 中途刷新不丢进度：每次锁定方块就把增量并入档案 */
 export function accumulate(profile, current, previous, dateKey, daily, final) {
   const pieces = {};
   for (const id of PIECE_IDS) {
@@ -687,6 +737,7 @@ export function dexProgress(profile) {
 /* ── 存档 ───────────────────────────────────────────── */
 
 /** 把档案安全地序列化。 */
+/** @feature F-017 存档与脏数据回退：档案持久化，损坏时回退到初始档案 */
 export function serializeProfile(profile) {
   return JSON.stringify({
     version: profile.version,

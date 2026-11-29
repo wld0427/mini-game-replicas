@@ -1,6 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startServer, loadChromium } from '../../games/tetra-cascade/test/helpers.mjs';
+import { pieceCells, BOARD_H, BOARD_W } from '../../games/tetra-cascade/src/logic.js';
 
-const root = '/workspace/mini-game-replicas/games/tetra-cascade';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../games/tetra-cascade');
 const chromium = await loadChromium();
 const { server, port } = await startServer(root);
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -97,18 +100,188 @@ console.log('\n=== D. HUD 是否实时更新 ===');
   Number(after) > Number(before) ? ok('落子后分数会更新') : bad(`落子后分数没更新（${before} → ${after}）`);
 }
 
-console.log('\n=== E. 抛竿计数是否可见 ===');
+console.log('\n=== E. 落子计数是否可见 ===');
 {
   const has = await page.evaluate(() => {
     const ids = Array.from(document.querySelectorAll('#hud .hud-item dt')).map((n) => n.textContent.trim());
     return ids;
   });
   console.log('   HUD 项目:', has.join(' / '));
-  if (!has.some((t) => /抛|投|cast/i.test(t))) bad('HUD 没有抛竿计数（逻辑层记了 stats.casts，界面从不展示）');
-  else ok('HUD 有抛竿计数');
+  if (!has.some((t) => /落子|方块|piece/i.test(t))) bad('HUD 没有落子计数');
+  else ok('HUD 有落子计数');
 }
 
-console.log('\n=== F. 错误日志 ===');
+console.log('\n=== F. 浏览器里真玩一遍：消行后堆叠是否留在底部（防上下翻转）===');
+{
+  // 早期 clearRows 消行后把整个堆叠上下翻转 —— 逻辑层是 bug，浏览器里表现为
+  // 「消一行就死」：堆叠瞬间跳到棋盘顶部，下一块在出生点直接撞死。
+  // 这里用真实按键在真实页面里玩到消行，然后检查 **DOM 上** 方块仍压在棋盘底部。
+  const readBoard = () => page.evaluate(() => {
+    const board = document.getElementById('board');
+    const occ = [];
+    for (const c of board.querySelectorAll('.cell')) occ.push(c.classList.contains('p') ? 1 : 0);
+    return {
+      occ,
+      piece: board.dataset.piece || null,
+      x: Number(board.dataset.x),
+      rot: Number(board.dataset.rot),
+      pieces: Number(board.dataset.pieces),
+      phase: document.getElementById('overlay').dataset.state || '',
+    };
+  });
+
+  const waitDom = (fn, arg, timeout = 2500) => page.waitForFunction(fn, arg, { timeout, polling: 50 }).then(() => true).catch(() => false);
+
+  /** 去掉当前活动方块，得到「已落子」的占用图。 */
+  const stripActive = (st) => {
+    const occ = st.occ.slice();
+    if (!st.piece) return occ;
+    for (let y = 0; y < 4; y += 1) {
+      const cells = pieceCells(st.piece, st.rot, st.x, y);
+      const ok = cells.every(([r, c]) => r >= 0 && r < BOARD_H && c >= 0 && c < BOARD_W && occ[r * BOARD_W + c]);
+      if (!ok) continue;
+      for (const [r, c] of cells) occ[r * BOARD_W + c] = 0;
+      return occ;
+    }
+    return occ;
+  };
+
+  const simulateDrop = (occ, id, rot, x) => {
+    const fits = (yy) => pieceCells(id, rot, x, yy).every(([r, c]) => (
+      r >= 0 && r < BOARD_H && c >= 0 && c < BOARD_W && !occ[r * BOARD_W + c]
+    ));
+    if (!fits(0)) return null;
+    let y = 0;
+    while (fits(y + 1)) y += 1;
+    const b = occ.slice();
+    for (const [r, c] of pieceCells(id, rot, x, y)) b[r * BOARD_W + c] = 1;
+    let cleared = 0;
+    for (let r = BOARD_H - 1; r >= 0; r -= 1) {
+      let full = true;
+      for (let c = 0; c < BOARD_W; c += 1) if (!b[r * BOARD_W + c]) { full = false; break; }
+      if (!full) continue;
+      cleared += 1;
+      for (let rr = r; rr > 0; rr -= 1) for (let cc = 0; cc < BOARD_W; cc += 1) b[rr * BOARD_W + cc] = b[(rr - 1) * BOARD_W + cc];
+      for (let cc = 0; cc < BOARD_W; cc += 1) b[cc] = 0;
+    }
+    return { board: b, cleared };
+  };
+
+  const score = (board, cleared) => {
+    const heights = new Array(BOARD_W).fill(0);
+    let holes = 0;
+    for (let c = 0; c < BOARD_W; c += 1) {
+      let seen = false;
+      for (let r = 0; r < BOARD_H; r += 1) {
+        if (board[r * BOARD_W + c]) { if (!seen) { seen = true; heights[c] = BOARD_H - r; } }
+        else if (seen) holes += 1;
+      }
+    }
+    let aggregate = 0;
+    let bump = 0;
+    let maxHeight = 0;
+    for (let c = 0; c < BOARD_W; c += 1) { aggregate += heights[c]; if (heights[c] > maxHeight) maxHeight = heights[c]; }
+    for (let c = 0; c < BOARD_W - 1; c += 1) bump += Math.abs(heights[c] - heights[c + 1]);
+    return cleared * 14 + holes * -9 + aggregate * -0.6 + bump * -0.6 + maxHeight * -2;
+  };
+
+  const candidates = (occ, id) => {
+    const list = [];
+    for (let rot = 0; rot < 4; rot += 1) {
+      for (let x = -2; x < BOARD_W; x += 1) {
+        const drop = simulateDrop(occ, id, rot, x);
+        if (!drop) continue;
+        list.push({ rot, x, score: score(drop.board, drop.cleared), cleared: drop.cleared });
+      }
+    }
+    return list.sort((a, b) => b.score - a.score).slice(0, 6);
+  };
+
+  let clearedSeen = false;
+  let afterClear = null;
+  let played = 0;
+  for (let step = 0; step < 90 && !clearedSeen; step += 1) {
+    const st = await readBoard();
+    if (st.phase && st.phase !== 'playing') { bad(`第 ${played} 块之后游戏已结束（state=${st.phase}），没能玩到消行`); break; }
+    const lines = Number((await page.textContent('#stat-lines')).trim());
+    if (lines > 0) { clearedSeen = true; afterClear = st; break; }
+    const occ = stripActive(st);
+    const list = candidates(occ, st.piece);
+    let placed = false;
+    for (const cand of list) {
+      const rotSteps = (cand.rot - st.rot + 4) % 4;
+      for (let k = 0; k < rotSteps; k += 1) await page.keyboard.press('ArrowUp');
+      if (rotSteps > 0) {
+        await waitDom((a) => {
+          const b = document.getElementById('board');
+          return Number(b.dataset.rot) !== a.rot || (document.getElementById('overlay').dataset.state || '') !== 'playing';
+        }, { rot: st.rot });
+      }
+      const mid = await readBoard();
+      if (mid.rot !== cand.rot) continue;
+      const dx = cand.x - mid.x;
+      if (dx !== 0) {
+        const key = dx < 0 ? 'ArrowLeft' : 'ArrowRight';
+        for (let k = 0; k < Math.abs(dx); k += 1) await page.keyboard.press(key);
+        await waitDom((a) => {
+          const b = document.getElementById('board');
+          return Number(b.dataset.x) !== a.x || (document.getElementById('overlay').dataset.state || '') !== 'playing';
+        }, { x: mid.x });
+      }
+      const now = await readBoard();
+      if (now.x !== cand.x) continue;
+      const before = now.pieces;
+      await page.keyboard.press('Space');
+      await waitDom((a) => {
+        const b = document.getElementById('board');
+        return Number(b.dataset.pieces) !== a.pieces || (document.getElementById('overlay').dataset.state || '') !== 'playing';
+      }, { pieces: before }, 4000);
+      placed = true;
+      break;
+    }
+    if (!placed) { await page.keyboard.press('Space'); await page.waitForTimeout(120); }
+    played += 1;
+    const linesNow = Number((await page.textContent('#stat-lines')).trim());
+    if (linesNow > 0) {
+      clearedSeen = true;
+      await page.waitForTimeout(200);
+      afterClear = await readBoard();
+    }
+  }
+
+  const linesFinal = Number((await page.textContent('#stat-lines')).trim());
+  const piecesFinal = Number((await page.textContent('#stat-pieces')).trim());
+  console.log(`   实际玩了 ${played} 块，累计消行 ${linesFinal}`);
+  if (!clearedSeen) {
+    bad(`玩了 ${played} 块仍未消行（消行数 ${linesFinal}），无法验证消行后的堆叠位置`);
+  } else {
+    ok(`在浏览器里真实消行（累计 ${linesFinal} 行）`);
+    // 只看「已落子的堆叠」：当前活动方块出生在顶部几行，不属于堆叠
+    const occ = stripActive(afterClear);
+    const anyFilled = occ.some((v) => v);
+    const bottomFilled = occ.slice((BOARD_H - 1) * BOARD_W).some((v) => v);
+    const topFilled = occ.slice(0, 4 * BOARD_W).some((v) => v);
+    console.log(`   消行后（只看堆叠）：非空=${anyFilled} 底行有块=${bottomFilled} 顶部 4 行有块=${topFilled}`);
+    if (anyFilled && !bottomFilled) {
+      bad('消行后堆叠没有压在棋盘底部 —— 上下翻转的典型症状');
+    } else {
+      ok('消行后堆叠仍压在棋盘底部');
+    }
+    if (topFilled) {
+      bad('消行后棋盘顶部 4 行还有方块（堆叠跳到了上半区）');
+    } else {
+      ok('消行后棋盘顶部 4 行是空的');
+    }
+    if (afterClear.phase && afterClear.phase !== 'playing') {
+      bad(`消行后游戏直接结束了（state=${afterClear.phase}）—— 「一消行就死」`);
+    } else {
+      ok('消行后对局继续，没有「一消行就死」');
+    }
+    if (piecesFinal <= 0) bad('落子计数没有增长');
+  }
+}
+
+console.log('\n=== G. 错误日志 ===');
 errs.length ? bad(`页面报错：${errs.join(' | ')}`) : ok('无 JS 报错 / console error');
 
 await browser.close();

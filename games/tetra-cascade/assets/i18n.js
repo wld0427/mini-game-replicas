@@ -1,5 +1,6 @@
 /** Tetra Cascade 无尽方块 — 多语言文案（zh / en / ja） */
 
+/** @feature F-019 多语言与三语切换：zh / en / ja 文案表 */
 export const STRINGS = {
   zh: {
     subtitle: '七袋随机 · 消行连击 · 方块图鉴',
@@ -8,6 +9,7 @@ export const STRINGS = {
     level: '等级',
     lines: '行数',
     combo: '连击',
+    pieces: '落子',
     hold: '暂存',
     next: '下一个',
     start: '开始游戏',
@@ -34,10 +36,13 @@ export const STRINGS = {
     total_lines: '累计行数',
     total_score: '累计得分',
     milestone: { first: '初次登场', adept: '熟手', clearer: '名手' },
+    goal_used: '用满 {n} 次',
+    goal_lines: '用它消 {n} 行',
     dex_progress: '图鉴进度',
     toast_daily: '今日挑战最佳成绩',
     footer: '原创实现 · 玩法致敬经典下落消行类网页小游戏',
     controls_hint: '← → 移动 · ↑ 旋转 · ↓ 软降 · 空格硬降 · C 暂存 · P 暂停',
+    touch_hint: '点下方按钮：◀ ▶ 移动 · ↻ 旋转 · ▼ 软降 · ⤓ 硬降 · ⇄ 暂存',
     piece: { i: '长条块', j: '左钩块', l: '右钩块', o: '方块', s: '蛇形块', t: '梅花块', z: '反蛇块' },
   },
   en: {
@@ -47,6 +52,7 @@ export const STRINGS = {
     level: 'Level',
     lines: 'Lines',
     combo: 'Combo',
+    pieces: 'Pieces',
     hold: 'Hold',
     next: 'Next',
     start: 'PLAY',
@@ -73,10 +79,13 @@ export const STRINGS = {
     total_lines: 'Total Lines',
     total_score: 'Total Score',
     milestone: { first: 'First Drop', adept: 'Adept', clearer: 'Line Clearer' },
+    goal_used: 'use it {n} times',
+    goal_lines: 'clear {n} lines with it',
     dex_progress: 'Codex',
     toast_daily: 'Daily challenge best',
     footer: 'Original implementation · inspired by classic falling-block mini-games',
     controls_hint: '← → move · ↑ rotate · ↓ soft drop · Space hard drop · C hold · P pause',
+    touch_hint: 'Tap the buttons: ◀ ▶ move · ↻ rotate · ▼ soft drop · ⤓ hard drop · ⇄ hold',
     piece: { i: 'Long Bar', j: 'Left Hook', l: 'Right Hook', o: 'Square', s: 'Snake', t: 'Clover', z: 'Reverse Snake' },
   },
   ja: {
@@ -86,6 +95,7 @@ export const STRINGS = {
     level: 'レベル',
     lines: 'ライン',
     combo: 'コンボ',
+    pieces: '落下',
     hold: 'ホールド',
     next: '次のピース',
     start: 'スタート',
@@ -112,10 +122,13 @@ export const STRINGS = {
     total_lines: '累計ライン',
     total_score: '累計スコア',
     milestone: { first: '初登場', adept: '熟練', clearer: '名手' },
+    goal_used: '{n} 回使う',
+    goal_lines: '用它で {n} ライン消去',
     dex_progress: '図鑑の進捗',
     toast_daily: 'デイリー挑戦ベスト',
     footer: 'オリジナル実装 · 落ち物パズル系小游戏へのオマージュ',
     controls_hint: '← → 移動 · ↑ 回転 · ↓ ソフトドロップ · Space ハードドロップ · C ホールド · P 一時停止',
+    touch_hint: '下のボタンをタップ：◀ ▶ 移動 · ↻ 回転 · ▼ ソフトドロップ · ⤓ ハードドロップ · ⇄ ホールド',
     piece: { i: 'アイ', j: 'ジェイ', l: 'エル', o: 'オー', s: 'エス', t: 'ティー', z: 'ゼット' },
   },
 };

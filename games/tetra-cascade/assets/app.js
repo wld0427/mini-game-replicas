@@ -45,6 +45,7 @@ const dom = {
   statLevel: el('stat-level'),
   statLines: el('stat-lines'),
   statCombo: el('stat-combo'),
+  statPieces: el('stat-pieces'),
   board: el('board'),
   holdBox: el('hold-box'),
   nextBox: el('next-box'),
@@ -128,6 +129,7 @@ function todayKey() {
 
 /* ── 音效（WebAudio 合成，无外部素材） ─────────────── */
 
+/** @feature F-021 输入与音效反馈：WebAudio 现场合成音效，零音频文件 */
 function ensureAudio() {
   if (audioCtx) return audioCtx;
   const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -197,6 +199,16 @@ function buildBoard() {
   }
 }
 
+/**
+ * 判断是不是以触摸为主的设备。
+ * 触屏设备上不该提示键盘按键，也不该常驻一排触控按钮。
+ * @returns {boolean}
+ */
+function isTouchDevice() {
+  return (navigator.maxTouchPoints || 0) > 0
+    || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+}
+
 function renderStatic() {
   const s = getStrings(lang);
   dom.subtitle.textContent = s.subtitle;
@@ -204,18 +216,23 @@ function renderStatic() {
     const key = node.getAttribute('data-i18n');
     if (s[key]) node.textContent = s[key];
   });
+  // 操作提示要按输入方式给：触屏设备上给键盘按键是无效信息
+  const hint = document.querySelector('.controls-hint');
+  if (hint) hint.textContent = isTouchDevice() ? s.touch_hint : s.controls_hint;
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang === 'ja' ? 'ja' : 'en';
   dom.langSwitch.querySelectorAll('.lang-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.lang === lang);
   });
 }
 
+/** @feature F-020 首屏呈现与信息层级：HUD 五项齐全（分数/等级/行数/连击/落子） */
 function renderHud() {
   if (!game) return;
   dom.statScore.textContent = String(game.score);
   dom.statLevel.textContent = String(game.level);
   dom.statLines.textContent = String(game.lines);
   dom.statCombo.textContent = String(game.combo);
+  dom.statPieces.textContent = String(game.pieces);
   const comboItem = dom.statCombo.parentElement;
   comboItem.classList.toggle('is-hot', game.combo >= 2);
 }
@@ -297,12 +314,13 @@ function renderHold() {
 function renderNext() {
   const s = getStrings(lang);
   dom.nextBox.innerHTML = '';
-  if (!game) return;
+  // 没有对局时也要画占位框：旁边「暂存」有框、这边没有，看起来像少渲染了一块
+  const queue = game ? game.queue : [];
   for (let i = 0; i < 3; i += 1) {
     const box = document.createElement('div');
     box.className = i === 0 ? 'next-piece is-first' : 'next-piece';
     box.setAttribute('aria-label', `${s.next} ${i + 1}`);
-    renderMini(box, game.queue[i] || null);
+    renderMini(box, queue[i] || null);
     dom.nextBox.append(box);
   }
 }
@@ -336,9 +354,17 @@ function renderDex() {
     mileRow.className = 'dex-miles';
     for (const m of MILESTONES) {
       const chip = document.createElement('span');
-      chip.className = miles[m.id] ? 'mile on' : 'mile';
-      chip.textContent = s.milestone[m.id];
-      chip.title = miles[m.id] ? '✓' : '—';
+      const done = miles[m.id];
+      chip.className = done ? 'mile on' : 'mile';
+      // 里程碑徽标要写清「还差多少」：只写名字的话玩家不知道该攒什么。
+      // 未解锁显示 当前/目标，已解锁打勾。
+      const current = m.used !== undefined ? record.used : record.lines;
+      const target = m.used !== undefined ? m.used : m.lines;
+      chip.textContent = done
+        ? `${s.milestone[m.id]} ✓`
+        : `${s.milestone[m.id]} ${current}/${target}`;
+      const goal = (m.used !== undefined ? s.goal_used : s.goal_lines).replace('{n}', String(target));
+      chip.title = `${goal}${done ? ' ✓' : ''}`;
       mileRow.append(chip);
     }
     body.append(name, nums, mileRow);
@@ -379,9 +405,12 @@ function renderRecords() {
   dom.recTotScore.textContent = String(profile.stats.score);
 }
 
+/** @feature F-020 首屏呈现与信息层级：菜单态遮罩半透明，棋盘要看得见 */
 function renderOverlay() {
   const s = getStrings(lang);
   dom.overlay.hidden = phase === 'playing';
+  // 遮罩强度按状态区分：菜单态要能透出棋盘（否则玩家打开游戏看到的是一块黑）
+  dom.overlay.dataset.state = phase;
   if (phase === 'playing') return;
 
   if (phase === 'menu') {
@@ -393,7 +422,7 @@ function renderOverlay() {
     dom.overlayHint.textContent = s.endless_hint;
   } else if (phase === 'paused') {
     dom.overlayTitle.textContent = s.pause;
-    dom.overlaySub.textContent = s.controls_hint;
+    dom.overlaySub.textContent = isTouchDevice() ? s.touch_hint : s.controls_hint;
     dom.overlayStats.hidden = true;
     dom.startBtn.textContent = s.resume;
     dom.dailyBtn.hidden = true;
@@ -503,17 +532,21 @@ function resetAll() {
 
 /* ── 交互 ─────────────────────────────────────────── */
 
+/**
+ * 事件条：解锁成就 / 里程碑 / 新纪录时在 HUD 下方提示。
+ *
+ * 它是**文档流里的一行**（高度恒定），不是浮层 ——
+ * 早期版本用 fixed + top:78px，正好压在 HUD 上，把「等级 / 行数 / 连击 / 落子」
+ * 四格全遮住了，玩家在最需要看数字的时候看不到数字。
+ * @param {string} text
+ */
 function showToast(text) {
   if (!text) return;
   dom.toast.textContent = text;
-  dom.toast.hidden = false;
   dom.toast.classList.add('is-visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     dom.toast.classList.remove('is-visible');
-    setTimeout(() => {
-      dom.toast.hidden = true;
-    }, 250);
   }, 1900);
 }
 
@@ -645,6 +678,7 @@ const KEY_MAP = {
   KeyP: 'pause', Escape: 'pause',
 };
 
+/** @feature F-021 输入反馈：键盘方向键 / WASD / 空格硬降 / C 暂存 / P 暂停 */
 document.addEventListener('keydown', (event) => {
   const tag = event.target && event.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
