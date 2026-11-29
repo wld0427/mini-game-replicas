@@ -32,6 +32,7 @@ import {
   rollMaterial,
   serializeProfile,
   shakeOffset,
+  stackHeadroom,
   unlockedMaterials,
   updateFeel,
   upgradeCost,
@@ -64,6 +65,7 @@ const dom = {
   statBalls: el('stat-balls'),
   statSettled: el('stat-settled'),
   statPity: el('stat-pity'),
+  statHeadroom: el('stat-headroom'),
   shop: el('shop'),
   codex: el('codex'),
   codexMeta: el('codex-meta'),
@@ -110,6 +112,7 @@ function readStorage() {
   }
 }
 
+/** @feature F-017 中途刷新不丢进度：每次事件后就把档案写进 localStorage */
 function saveProfile() {
   try {
     window.localStorage.setItem(STORAGE_KEY, serializeProfile(profile));
@@ -133,6 +136,7 @@ function detectLang() {
 
 /* ── 音效（WebAudio 合成，无外部素材） ─────────────── */
 
+/** @feature F-022 音效：WebAudio 现场合成，零音频文件 */
 function ensureAudio() {
   if (audioCtx) return audioCtx;
   const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -211,6 +215,7 @@ function playBurstSound() {
 
 /* ── 渲染 ─────────────────────────────────────────── */
 
+/** @feature F-018 多语言与三语切换：zh / en / ja */
 function renderStatic() {
   const s = getStrings(lang);
   dom.subtitle.textContent = s.subtitle;
@@ -257,6 +262,7 @@ function renderBalls(alpha) {
   }
 }
 
+/** @feature F-019 首屏与 HUD 五项：铜钱 / 已投放 / 已落定 / 保底 / 距线 */
 function renderHud() {
   dom.field.dataset.balls = String(sim.balls.length);
   dom.field.dataset.coins = String(profile.coins);
@@ -265,6 +271,11 @@ function renderHud() {
   dom.statCoins.textContent = String(profile.coins);
   dom.statBalls.textContent = String(profile.stats.balls);
   dom.statSettled.textContent = String(profile.stats.settled);
+  // 距投放线还剩多少：没有这个读数，玩家看到「一直接球但什么都不发生」时
+  // 完全不知道为什么（罐子满了是有上限的）。
+  const headroom = Math.max(0, Math.round(stackHeadroom(sim, bounds)));
+  dom.statHeadroom.textContent = String(headroom);
+  dom.statHeadroom.parentElement.classList.toggle('is-hot', headroom <= 6);
   const target = pityTarget(profile);
   dom.statPity.textContent = target ? `${profile.pity}/${PITY_LIMIT}` : '—';
   dom.statPity.parentElement.classList.toggle('is-hot', Boolean(target) && profile.pity >= PITY_LIMIT - 2);
@@ -424,6 +435,7 @@ function showStageToast(text) {
 
 /* ── 交互 ─────────────────────────────────────────── */
 
+/** @feature F-020 输入：点罐子投放 / 空格 / 触控按钮 */
 function doDrop(worldX) {
   if (worldX === null || worldX === undefined) {
     // 还没在罐子里点过就从正中间投
@@ -464,6 +476,8 @@ function announce(applied) {
 
 function endRun() {
   const stack = sim.balls.length;
+  // 先记下结算前的成就，结算后好知道是这一局解锁了哪些
+  const before = new Set(Object.keys(profile.achievements));
   profile = finishRun(profile, stack);
   saveProfile();
   const s = getStrings(lang);
@@ -472,6 +486,12 @@ function endRun() {
   addHitStop(feel, tier.hitStop);
   showStageToast(s.game_over);
   showToast(s.game_over);
+  // 「堆叠四十」这类成就是在结算这一刻达成的，要当场提示
+  const unlockedNow = ACHIEVEMENTS.filter((a) => profile.achievements[a.id] && !before.has(a.id));
+  if (unlockedNow.length > 0) {
+    const ach = unlockedNow[0];
+    showToast(lang === 'en' ? ach.en : lang === 'ja' ? ach.ja : ach.zh);
+  }
   sim = createSim();
   prevPositions = new Map();
   for (const node of ballNodes.values()) node.remove();
@@ -657,7 +677,9 @@ function handleEvent(event) {
     if (!ball.paid) {
       ball.paid = true;
       const value = MATERIALS[ball.mat].value;
-      const applied = applyEvent(profile, { type: 'settle', mat: ball.mat, value });
+      // 必须上报 type:'burst'：上报成 'settle' 的话 stats.bursts 永远是 0，
+      // 「三次爆破」成就不可达。
+      const applied = applyEvent(profile, { type: 'burst', mat: ball.mat, value });
       profile = applied.profile;
       saveProfile();
     }

@@ -32,6 +32,7 @@ import {
   finishRun,
   hashString,
   isOverflowing,
+  stackHeadroom,
   milestoneState,
   mulberry32,
   pityTarget,
@@ -67,6 +68,7 @@ function settleAll(sim, bounds, maxSteps = 6000) {
 
 /* ── 数据完整性 ───────────────────────────────────── */
 
+/** @covers F-002 */
 test('七种材质的物理参数合法', () => {
   assert.equal(MATERIAL_IDS.length, 7);
   for (const id of MATERIAL_IDS) {
@@ -90,6 +92,7 @@ test('质量比不超过 1:10（否则堆叠会炸开）', () => {
 
 /* ── 容器与解锁 ───────────────────────────────────── */
 
+/** @covers F-013 */
 test('容器尺寸随升级变化', () => {
   const narrow = containerBounds(LEVELS);
   const wide = containerBounds({ ...LEVELS, width: 3, height: 2 });
@@ -99,6 +102,7 @@ test('容器尺寸随升级变化', () => {
   assert.equal(narrow.floor, narrow.height);
 });
 
+/** @covers F-009 */
 test('材质随解锁等级开放，最后一档解锁磁球与金球', () => {
   assert.deepEqual(unlockedMaterials(0), ['rubber']);
   assert.deepEqual(unlockedMaterials(3), ['rubber', 'iron', 'sticky', 'glass']);
@@ -108,6 +112,7 @@ test('材质随解锁等级开放，最后一档解锁磁球与金球', () => {
   assert.ok(last.includes('magnet'));
 });
 
+/** @covers F-014 */
 test('自动投放间隔随投放器等级变短且有下限', () => {
   const base = autoDropInterval(LEVELS);
   const better = autoDropInterval({ ...LEVELS, dropper: 6 });
@@ -117,6 +122,7 @@ test('自动投放间隔随投放器等级变短且有下限', () => {
 
 /* ── 保底 ─────────────────────────────────────────── */
 
+/** @covers F-009 */
 test('只有一种材质时保底休眠', () => {
   const profile = createProfile();
   assert.equal(pityTarget(profile), null);
@@ -126,6 +132,7 @@ test('只有一种材质时保底休眠', () => {
   assert.equal(pityTarget(profile), 'gold');
 });
 
+/** @covers F-009 */
 test('保底满时必出当前最好的一档', () => {
   const profile = createProfile();
   profile.upgrades.unlock = 5;
@@ -138,6 +145,7 @@ test('保底满时必出当前最好的一档', () => {
   }
 });
 
+/** @covers F-009 */
 test('保底未满时按权重分布抽取', () => {
   const profile = createProfile();
   profile.upgrades.unlock = 5;
@@ -154,6 +162,7 @@ test('保底未满时按权重分布抽取', () => {
   assert.ok(counts.iron > counts.glass);
 });
 
+/** @covers F-009 */
 test('抽到保底目标时保底计数清零', () => {
   const profile = createProfile();
   profile.upgrades.unlock = 1;
@@ -166,6 +175,7 @@ test('抽到保底目标时保底计数清零', () => {
 
 /* ── 物理：确定性与帧率无关 ───────────────────────── */
 
+/** @covers F-001 */
 test('同样的初始状态 + 同样的操作序列 → 同样的结果', () => {
   const run = () => {
     const { sim, bounds } = sceneWith([['rubber', 20], ['iron', 30]]);
@@ -175,6 +185,7 @@ test('同样的初始状态 + 同样的操作序列 → 同样的结果', () => 
   assert.equal(run(), run(), '物理必须是确定性的');
 });
 
+/** @covers F-001 */
 test('帧率无关：不同帧率下步数差不超过 1，余量被保留', () => {
   const at = (frameDt, frames) => {
     const { sim, bounds } = sceneWith([['rubber', 28]]);
@@ -188,6 +199,7 @@ test('帧率无关：不同帧率下步数差不超过 1，余量被保留', () 
   assert.ok(Math.abs(a.y - b.y) < 1.0, `位置差过大: ${a.y} vs ${b.y}`);
 });
 
+/** @covers F-001 */
 test('卡顿后单帧推进步数有上限（不会把球甩飞）', () => {
   const { sim, bounds } = sceneWith([['rubber', 28]]);
   const result = advance(sim, bounds, 5);
@@ -195,6 +207,7 @@ test('卡顿后单帧推进步数有上限（不会把球甩飞）', () => {
   assert.ok(Math.abs(sim.balls[0].vy) <= PHYSICS.maxSpeed + 1, '速度应被上限约束');
 });
 
+/** @covers F-004 */
 test('速度上限保证单步位移小于最小半径（防穿模）', () => {
   const { sim, bounds } = sceneWith([['rubber', 28]]);
   for (let i = 0; i < 400; i += 1) stepPhysics(sim, bounds, PHYSICS.dt);
@@ -214,6 +227,7 @@ test('球落到底后会停在地板上', () => {
   assert.ok(Math.abs(ball.y - (bounds.floor - ball.r)) < 0.2, `停靠位置异常: ${ball.y}`);
 });
 
+/** @covers F-004 */
 test('堆叠的球不会互相穿透', () => {
   const { sim, bounds } = sceneWith([['rubber', 20], ['rubber', 26], ['rubber', 32], ['iron', 23]]);
   for (let i = 0; i < 4000; i += 1) stepPhysics(sim, bounds, PHYSICS.dt);
@@ -230,6 +244,7 @@ test('堆叠的球不会互相穿透', () => {
   assert.equal(sim.balls.filter((b) => b.asleep).length, sim.balls.length, '所有球都应静止');
 });
 
+/** @covers F-003 */
 test('睡着的球被撞到会醒过来', () => {
   const { sim, bounds } = sceneWith([['iron', 20]]);
   for (let i = 0; i < 3000; i += 1) stepPhysics(sim, bounds, PHYSICS.dt);
@@ -280,6 +295,7 @@ test('火球撞击够猛会爆裂并推动邻居', () => {
   assert.equal(sim.balls.filter((b) => b.mat === 'flame').length, 0, '爆裂后自身应被移除');
 });
 
+/** @covers F-002 */
 test('黏球几乎不弹、铁球弹不高', () => {
   const peakOf = (mat) => {
     const { sim, bounds } = sceneWith([[mat, 28]]);
@@ -307,6 +323,7 @@ test('黏球几乎不弹、铁球弹不高', () => {
 
 /* ── 投放与溢出 ───────────────────────────────────── */
 
+/** @covers F-008 */
 test('投放点被「已定住」的球占住时拒绝投放', () => {
   const { sim, bounds } = sceneWith([['rubber', 28]]);
   // 正在下落的球不挡投放位（它马上就走了，挡住下一颗会让手感莫名其妙卡住）
@@ -324,6 +341,7 @@ test('投放点被「已定住」的球占住时拒绝投放', () => {
   assert.equal(far.ok, true, '别的位置仍可投放');
 });
 
+/** @covers F-008 */
 test('球数达到上限时拒绝投放', () => {
   const sim = createSim();
   const bounds = containerBounds(LEVELS);
@@ -335,6 +353,7 @@ test('球数达到上限时拒绝投放', () => {
   assert.ok(placed <= PHYSICS.maxBalls, `球数应受上限约束: ${placed}`);
 });
 
+/** @covers F-006 */
 test('堆到顶会判定为溢出', () => {
   const { sim, bounds } = sceneWith([['rubber', 28]]);
   assert.equal(isOverflowing(sim, bounds), false, '刚投放还不算溢出');
@@ -349,6 +368,7 @@ test('堆到顶会判定为溢出', () => {
 
 /* ── 图鉴与档案 ───────────────────────────────────── */
 
+/** @covers F-010 */
 test('落定会结算铜钱并计入图鉴', () => {
   const profile = createProfile();
   const applied = applyEvent(profile, { type: 'settle', mat: 'gold', value: 170 });
@@ -359,6 +379,7 @@ test('落定会结算铜钱并计入图鉴', () => {
   assert.equal(applied.profile.stats.settled, 1);
 });
 
+/** @covers F-010 */
 test('投放会累计图鉴并推进统计', () => {
   const profile = createProfile();
   let next = applyEvent(profile, { type: 'drop', mat: 'rubber' }).profile;
@@ -367,6 +388,7 @@ test('投放会累计图鉴并推进统计', () => {
   assert.equal(next.stats.balls, 2);
 });
 
+/** @covers F-011 */
 test('里程碑按投放次数判定', () => {
   const profile = createProfile();
   assert.equal(milestoneState(profile, 'iron').first, false);
@@ -377,6 +399,7 @@ test('里程碑按投放次数判定', () => {
   assert.equal(state.collector, false);
 });
 
+/** @covers F-011 */
 test('图鉴进度统计正确', () => {
   const profile = createProfile();
   assert.equal(dexProgress(profile).done, 0);
@@ -385,6 +408,7 @@ test('图鉴进度统计正确', () => {
   assert.equal(dexProgress(profile).done, 3);
 });
 
+/** @covers F-012 */
 test('成就随进度解锁', () => {
   const profile = createProfile();
   const applied = applyEvent(profile, { type: 'drop', mat: 'rubber' });
@@ -392,6 +416,7 @@ test('成就随进度解锁', () => {
   assert.equal(applied.profile.achievements.first_ball, true);
 });
 
+/** @covers F-012 */
 test('所有成就都有三语文案', () => {
   for (const ach of ACHIEVEMENTS) {
     assert.ok(ach.zh && ach.en && ach.ja, `${ach.id} 缺少文案`);
@@ -399,6 +424,7 @@ test('所有成就都有三语文案', () => {
   }
 });
 
+/** @covers F-015 */
 test('一局结束会记录局数与最高堆叠', () => {
   const profile = createProfile();
   const next = finishRun(profile, 23);
@@ -408,6 +434,7 @@ test('一局结束会记录局数与最高堆叠', () => {
 
 /* ── 装备 ─────────────────────────────────────────── */
 
+/** @covers F-013 */
 test('升级扣钱、升级等级，价格随等级递增', () => {
   let profile = createProfile();
   profile.coins = 1000;
@@ -425,6 +452,7 @@ test('升级扣钱、升级等级，价格随等级递增', () => {
 
 /* ── 手感层 ───────────────────────────────────────── */
 
+/** @covers F-021 */
 test('创伤值会在 1/decay 秒内归零', () => {
   const feel = createFeel();
   addTrauma(feel, 1);
@@ -436,6 +464,7 @@ test('创伤值会在 1/decay 秒内归零', () => {
   assert.ok(Math.abs(elapsed - 1 / FEEL.traumaDecay) < 0.05, `归零耗时 ${elapsed.toFixed(3)}s`);
 });
 
+/** @covers F-021 */
 test('打击停顿结束后时间倍率必须回到 1', () => {
   const feel = createFeel();
   addHitStop(feel, 0.1);
@@ -450,6 +479,7 @@ test('打击停顿结束后时间倍率必须回到 1', () => {
   assert.ok(restored >= 0.13, `恢复太早: ${restored.toFixed(3)}s`);
 });
 
+/** @covers F-021 */
 test('抖动偏移是 trauma 的平方，且可被关闭', () => {
   const feel = createFeel();
   feel.phase = 1;
@@ -462,6 +492,7 @@ test('抖动偏移是 trauma 的平方，且可被关闭', () => {
   assert.deepEqual(shakeOffset(feel), { x: 0, y: 0 }, '减少动效时应不抖');
 });
 
+/** @covers F-022 */
 test('事件分级：爆破比落定更重', () => {
   assert.ok(feelTier('burst').trauma > feelTier('settle').trauma);
   assert.ok(feelTier('burst').hitStop > feelTier('settle').hitStop);
@@ -470,6 +501,7 @@ test('事件分级：爆破比落定更重', () => {
 
 /* ── 性能预算 ─────────────────────────────────────── */
 
+/** @covers F-001 */
 test('满罐物理在预算内跑完（性能护栏）', () => {
   const sim = createSim();
   const bounds = containerBounds({ ...LEVELS, width: 3, height: 2 });
@@ -484,6 +516,7 @@ test('满罐物理在预算内跑完（性能护栏）', () => {
 
 /* ── 存档 ─────────────────────────────────────────── */
 
+/** @covers F-016 */
 test('档案往返与脏数据容错', () => {
   const profile = createProfile();
   profile.coins = 777;
@@ -520,6 +553,7 @@ test('档案往返与脏数据容错', () => {
 
 /* ── 边界输入 ─────────────────────────────────────── */
 
+/** @covers F-008 */
 test('未知材质不会被投放', () => {
   const sim = createSim();
   const bounds = containerBounds(LEVELS);
@@ -531,4 +565,150 @@ test('未知材质不会被投放', () => {
 test('散列函数稳定', () => {
   assert.equal(hashString('ball'), hashString('ball'));
   assert.notEqual(hashString('ball'), hashString('balls'));
+});
+
+/* ── 回归：僵尸堆（P0）与它牵出的一串物理缺陷 ────────── */
+
+/**
+ * 同一列连续投放（玩家点「投放」按钮就是这个路径）。
+ * 早期版本第 10 颗起整摞球永不休眠 → 不落定 → 不结算铜钱 → 永不判负，
+ * 本局变成可以无限投球却什么都不发生的僵尸局。
+ */
+/** @covers F-003 F-006 */
+test('回归：同一列连投 40 颗不会变成僵尸堆（落定或正确判负）', () => {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  const cx = bounds.left + bounds.width / 2;
+  let settled = 0;
+  for (let i = 0; i < 40; i += 1) {
+    dropBall(sim, 'rubber', cx, bounds);
+    for (let f = 0; f < 7; f += 1) { // 7 帧 ≈ 110ms，和浏览器里点按钮的节奏一致
+      for (const e of advance(sim, bounds, 1 / 60).events) if (e.type === 'settle') settled += 1;
+    }
+  }
+  for (let f = 0; f < 2400; f += 1) {
+    for (const e of advance(sim, bounds, 1 / 60).events) if (e.type === 'settle') settled += 1;
+  }
+  const asleep = sim.balls.filter((b) => b.asleep).length;
+  const over = isOverflowing(sim, bounds);
+  assert.ok(
+    settled > 0 || over,
+    `同列投 40 颗：落定 ${settled}、沉睡 ${asleep}/${sim.balls.length}、判负 ${over} —— 既没落定也没判负，就是僵尸局`,
+  );
+  if (!over) {
+    assert.equal(asleep, sim.balls.length, '没判负就意味着罐子没满，所有球都该落定');
+  }
+});
+
+/** 堆叠能睡着：落定判据按「窗口净位移」，不按瞬时速度。 */
+/** @covers F-003 */
+test('回归：紧密堆叠能落定（净位移判据，不是瞬时速度）', () => {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  const cx = bounds.left + bounds.width / 2;
+  for (let i = 0; i < 10; i += 1) {
+    dropBall(sim, 'rubber', cx, bounds);
+    for (let f = 0; f < 7; f += 1) advance(sim, bounds, 1 / 60);
+  }
+  for (let f = 0; f < 1800; f += 1) advance(sim, bounds, 1 / 60);
+  const asleep = sim.balls.filter((b) => b.asleep).length;
+  assert.ok(asleep >= 8, `10 颗球应有大部分落定，实际只有 ${asleep} 颗睡着`);
+});
+
+/** 球不能被挤出罐顶：位置修正在边界钳制之后执行会把球推到容器外面。 */
+/** @covers F-005 */
+test('回归：球不会被挤出罐顶', () => {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  const cx = bounds.left + bounds.width / 2;
+  for (let i = 0; i < 30; i += 1) {
+    dropBall(sim, 'rubber', cx, bounds);
+    for (let f = 0; f < 7; f += 1) advance(sim, bounds, 1 / 60);
+  }
+  for (let f = 0; f < 1800; f += 1) advance(sim, bounds, 1 / 60);
+  const outside = sim.balls.filter((b) => b.y - b.r < bounds.top - 1e-6);
+  assert.equal(outside.length, 0, `${outside.length} 颗球被挤到了罐顶外面`);
+});
+
+/** 爆裂必须计入 stats.bursts，否则「三次爆破」成就永远不可达。 */
+/** @covers F-010 F-012 */
+test('回归：爆裂计入爆裂次数，三次后解锁「三次爆破」成就', () => {
+  let profile = createProfile();
+  for (let i = 0; i < 3; i += 1) {
+    const applied = applyEvent(profile, { type: 'burst', mat: 'flame', value: 32 });
+    profile = applied.profile;
+  }
+  assert.equal(profile.stats.bursts, 3, '爆裂次数应累计到 3');
+  assert.equal(profile.achievements.burst_3, true, '三次爆裂应解锁「三次爆破」成就');
+});
+
+/** 一局结束时要当场解锁成就，而不是等下一次投放。 */
+/** @covers F-012 F-015 */
+test('回归：一局结束时成就当场解锁（不必等下一次投放）', () => {
+  const profile = createProfile();
+  const next = finishRun(profile, 40);
+  assert.equal(next.achievements.stack_40, true, '堆到 40 颗时应当场解锁「堆叠四十」');
+});
+
+/** 距投放线的余量：玩家要能看见「还剩多少空间」。 */
+/** @covers F-007 */
+test('回归：堆叠余量能算出来，且随堆积变小', () => {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  const full = stackHeadroom(sim, bounds);
+  assert.ok(full > 0, '空罐的余量应为正');
+  dropBall(sim, 'rubber', bounds.left + bounds.width / 2, bounds);
+  for (let f = 0; f < 600; f += 1) advance(sim, bounds, 1 / 60);
+  const after = stackHeadroom(sim, bounds);
+  assert.ok(after < full, `投一颗后余量应变小（${full} → ${after}）`);
+  assert.ok(after >= 0, '余量不应为负');
+});
+
+/* ── 难度契约：三档路线走同一套规则代码 ──────────────── */
+
+/**
+ * 跑一局，返回这局结束时装了多少颗球。
+ * @param {(sim: object, step: number) => number} pickX 每一步的投放横坐标
+ */
+function runUntilFull(pickX) {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  let steps = 0;
+  while (steps < 400 && !isOverflowing(sim, bounds)) {
+    dropBall(sim, 'rubber', pickX(sim, steps), bounds);
+    for (let f = 0; f < 7; f += 1) advance(sim, bounds, 1 / 60);
+    steps += 1;
+  }
+  return { balls: sim.balls.length, full: isOverflowing(sim, bounds), sim, bounds };
+}
+
+/** @covers F-003 F-006 */
+test('难度契约 · 参考路线：会铺开投点的人一局能装下更多球', () => {
+  const colWidth = 4.4;
+  const colCount = Math.floor(containerBounds(LEVELS).width / colWidth);
+  const r = runUntilFull((sim, step) => {
+    const c = ((step % colCount) + colCount) % colCount;
+    return c * colWidth + colWidth / 2;
+  });
+  assert.ok(r.full, '参考路线必须能正常结束这一局');
+  assert.ok(r.balls >= 80, `参考路线应能装下 80 颗以上，实际 ${r.balls} 颗`);
+});
+
+/** @covers F-006 F-008 */
+test('难度契约 · 弱化路线：不规划（同列乱投）很快就堆满', () => {
+  const bounds = containerBounds(LEVELS);
+  const r = runUntilFull(() => bounds.left + bounds.width / 2);
+  assert.ok(r.full, '弱化路线应该堆到投放线判负');
+  assert.ok(r.balls <= 45, `不规划最多装 45 颗，实际 ${r.balls} 颗`);
+});
+
+/** @covers F-008 */
+test('难度契约 · 挂机路线：一颗都不投就是零产出', () => {
+  const sim = createSim();
+  const bounds = containerBounds(LEVELS);
+  for (let f = 0; f < 2400; f += 1) advance(sim, bounds, 1 / 60);
+  assert.equal(sim.balls.length, 0, '挂机时罐子里不应该有球');
+  assert.equal(isOverflowing(sim, bounds), false, '本作没有自己会掉的方块，挂机不会判负');
+  const profile = createProfile();
+  assert.equal(profile.coins, 0, '挂机拿不到任何铜钱');
 });

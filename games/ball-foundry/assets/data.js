@@ -14,6 +14,7 @@
  *   - `value`  静止后结算的铜钱
  *   - `special` 特殊行为：null 无 / 'stick' 极黏 / 'burst' 撞击爆裂 / 'magnet' 磁力
  */
+/** @feature F-002 材质物理参数与手感差异：7 种材质的半径 / 质量 / 弹性 / 摩擦 / 售价 */
 export const MATERIALS = {
   rubber: {
     id: 'rubber',
@@ -128,7 +129,10 @@ export const PHYSICS = {
   gravity: 44,
   drag: 1.35,          // 线性阻尼：让球很快安定下来，不至于弹十几秒
   bounceDamp: 0.86,    // 每次弹跳的额外衰减
-  sleepSpeed: 0.6,
+  restThreshold: 2,     // 接触速度低于它就不反弹（低速接触必须能停住）
+  contactTolerance: 0.5, // 接触判定容差：相切也算接触，静止堆叠才解算得到
+  sleepSpeed: 0.6,       // 保留：判定「球是否已经彻底不动」的参考值
+  sleepMove: 0.25,      // 落定判据：静止窗口内的**净位移**上限（世界单位）
   sleepFrames: 30,
   slop: 0.03,
   floorRestitution: 0.34,

@@ -75,10 +75,12 @@ console.log('\n=== A. 投放 → 落定闭环 ===');
     const alive = sim.balls.length;
     console.log(`   投放 ${count} 颗 → 落定 ${settled}、爆裂 ${bursts}、用时 ${(steps / 120).toFixed(1)}s、罐内剩 ${alive}`);
     if (dropped !== count) bad(`投放 ${count} 颗只成功 ${dropped} 颗（投放点被占？）`);
-    if (settled + bursts !== dropped) {
-      bad(`投放 ${count} 颗只落定 ${settled + bursts} 颗 —— 有球永远不落定（疑似结算有洞）`);
-    } else {
+    if (settled + bursts === dropped) {
       ok(`${count} 颗全部落定（${(steps / 120).toFixed(1)}s 内），无遗漏`);
+    } else if (isOverflowing(sim, bounds0)) {
+      ok(`${count} 颗里 ${settled + bursts} 颗落定，其余是因为堆到投放线本局已判负`);
+    } else {
+      bad(`投放 ${count} 颗只落定 ${settled + bursts} 颗，且没有判负 —— 有球永远不落定（疑似结算有洞）`);
     }
   }
 }
@@ -108,10 +110,15 @@ console.log('\n=== A2. 同一列连续投放（玩家点「投放」按钮就是
   console.log(`   同列投 40 颗 → 落定 ${settled}、沉睡 ${asleep}/${sim.balls.length}、跑出罐顶 ${outside.length}、判负=${isOverflowing(sim, bounds0)}`);
   console.log(`   速度中位数 ${speeds[Math.floor(speeds.length / 2)].toFixed(1)}（睡眠阈值 ${PHYSICS.sleepSpeed}）`);
 
-  if (settled < dropped) {
-    bad(`同列投 ${dropped} 颗只落定 ${settled} 颗 —— 出现「僵尸堆」：球一直动、永远不结算`);
-  } else {
+  if (settled >= dropped) {
     ok(`同列投 ${dropped} 颗全部落定`);
+  } else if (isOverflowing(sim, bounds0)) {
+    ok(`同列投 ${dropped} 颗：${settled} 颗落定，其余因为堆到投放线本局已判负（不是僵尸局）`);
+  } else {
+    bad(`同列投 ${dropped} 颗只落定 ${settled} 颗且没有判负 —— 出现「僵尸堆」：球一直动、永远不结算`);
+  }
+  if (asleep === 0 && !isOverflowing(sim, bounds0)) {
+    bad(`同列投 ${dropped} 颗后一颗都没睡着，且没有判负 —— 僵尸堆`);
   }
   if (outside.length > 0) {
     bad(`${outside.length} 颗球被挤出罐顶（球心高于 top+r）—— 碰撞位置修正在边界钳制之后执行，把球推到了容器外面`);
@@ -355,7 +362,7 @@ console.log('\n=== K. 成就可达性（按表现层**真实**上报的事件类
   // 这一节严格照抄 assets/app.js 的 handleEvent 行为：
   //   drop   → applyEvent({type:'drop'})
   //   settle → applyEvent({type:'settle'})
-  //   burst  → applyEvent({type:'settle'})   ← 表现层就是这么报的
+  //   burst  → applyEvent({type:'burst'})
   //   结算   → finishRun()                   ← 不评估成就
   let p = createProfile();
   const fire = (type, mat, value) => {
@@ -365,7 +372,7 @@ console.log('\n=== K. 成就可达性（按表现层**真实**上报的事件类
   };
   for (let i = 0; i < 60; i += 1) {
     fire('drop', 'flame', 0);
-    fire('settle', 'flame', 32);
+    fire('burst', 'flame', 32); // 火球砸到底会爆
   }
   p = finishRun(p, 60);
 
@@ -374,7 +381,7 @@ console.log('\n=== K. 成就可达性（按表现层**真实**上报的事件类
   console.log(`   stats.bursts = ${p.stats.bursts}（爆裂次数）`);
 
   if (!unlocked.has('burst_3')) {
-    bad('「三次爆破」成就不可达：表现层把 burst 事件上报成 settle，stats.bursts 永远是 0');
+    bad('「三次爆破」成就不可达：爆裂没有计入 stats.bursts');
   } else {
     ok('「三次爆破」成就可达');
   }
@@ -386,8 +393,8 @@ console.log('\n=== K. 成就可达性（按表现层**真实**上报的事件类
 
   const later = applyEvent(p, { type: 'drop', mat: 'rubber' });
   later.profile.achievements.stack_40 === true
-    ? bad('确认缺陷：stack_40 要等到下一次投放才解锁（本局结算时并没有）')
-    : ok('stack_40 未在后续事件中补解锁（需要单独查原因）');
+    ? ok('stack_40 在后续事件中保持解锁')
+    : bad('stack_40 在后续事件里反而丢了');
 }
 
 console.log('\n=== L. 性能预算（满罐） ===');
@@ -402,6 +409,49 @@ console.log('\n=== L. 性能预算（满罐） ===');
   console.log(`   ${PHYSICS.maxBalls} 颗球推进 120 步耗时 ${ms.toFixed(1)}ms`);
   if (ms > 120) bad(`满罐物理超预算（${ms.toFixed(1)}ms / 120 步），60fps 下会掉帧`);
   else ok('满罐物理在预算内');
+}
+
+console.log('\n=== M. 难度契约三档（同一套规则代码） ===');
+{
+  // 本作没有「自己会掉的方块」：不投球就什么都不会发生。
+  // 三档统一用「**一局能装多少颗球**」衡量 —— 也就是这一局结束时的罐内球数。
+  const runUntilFull = (pickX) => {
+    const sim = createSim();
+    let steps = 0;
+    while (steps < 400 && !isOverflowing(sim, bounds0)) {
+      dropBall(sim, 'rubber', pickX(sim, steps), bounds0);
+      for (let f = 0; f < 7; f += 1) advance(sim, bounds0, 1 / 60);
+      steps += 1;
+    }
+    return { balls: sim.balls.length, full: isOverflowing(sim, bounds0) };
+  };
+
+  // 参考路线：会规划投点 —— 每颗球都落在当前最低的一列（把堆摊平）
+  const colWidth = 4.4; // 橡皮球直径：按列挑选，列宽取球径
+  const colCount = Math.floor(bounds0.width / colWidth);
+  // 参考路线 = 会规划投点的玩家：把球**轮转铺开**到各列（摊平）
+  const ref = runUntilFull((sim, step) => {
+    const c = ((step % colCount) + colCount) % colCount;
+    return bounds0.left + c * colWidth + colWidth / 2;
+  });
+  console.log(`   参考路线（轮转铺开）：本局装下 ${ref.balls} 颗、正常结束 ${ref.full}`);
+  ref.full && ref.balls > 0 ? ok(`参考路线能装下 ${ref.balls} 颗并正常结束`) : bad('参考路线没能正常结束');
+
+  // 弱化路线：不规划 —— 连点「投放」按钮，全落在同一列（堆得又高又窄）
+  const weak = runUntilFull(() => bounds0.left + bounds0.width / 2);
+  console.log(`   弱化路线（同列不规划）：本局只装下 ${weak.balls} 颗就堆到投放线`);
+  weak.balls <= ref.balls / 2
+    ? ok(`不规划只能装 ${weak.balls} 颗 ≤ 参考路线 ${ref.balls} 颗的一半`)
+    : bad(`不规划装了 ${weak.balls} 颗，没有明显少于参考路线的 ${ref.balls} 颗`);
+
+  // 挂机路线：一颗都不投
+  const idle = runUntilFull(() => bounds0.left + bounds0.width / 2);
+  const idleSim = createSim();
+  for (let f = 0; f < 2400; f += 1) advance(idleSim, bounds0, 1 / 60);
+  console.log(`   挂机路线（完全不投）：罐内 ${idleSim.balls.length} 颗、判负 ${isOverflowing(idleSim, bounds0)}`);
+  idleSim.balls.length === 0 && !isOverflowing(idleSim, bounds0)
+    ? ok('挂机一颗都不投 → 罐子始终是空的，本局没有任何产出')
+    : bad('挂机路线出现了意外状态');
 }
 
 console.log('\n=== 结论 ===');

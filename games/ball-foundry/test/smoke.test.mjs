@@ -25,6 +25,7 @@ async function totalDropped(page) {
   });
 }
 
+/** @covers F-017 F-018 F-019 F-020 F-022 */
 test('浏览器冒烟测试', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
   const { server, port } = await startServer(root);
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -110,6 +111,7 @@ test('浏览器冒烟测试', { skip: chromium ? false : 'playwright 不可用' 
   assert.deepEqual(consoleErrors, [], `控制台报错: ${consoleErrors.join(' | ')}`);
 });
 
+/** @covers F-019 F-020 */
 test('移动端视口下布局不溢出且能投放', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
   const { server, port } = await startServer(root);
   const browser = await chromium.launch({ args: ['--no-sandbox'] });

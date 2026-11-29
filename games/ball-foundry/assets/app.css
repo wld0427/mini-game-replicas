@@ -178,6 +178,7 @@ button { font: inherit; color: inherit; }
 }
 
 .play-wrap, .side { min-width: 0; }
+.play-wrap { display: flex; flex-direction: column; gap: 0.2rem; }
 .side { display: grid; gap: clamp(0.8rem, 2vw, 1rem); }
 
 /* ── 罐子 ─────────────────────────────────────────── */
@@ -251,7 +252,7 @@ button { font: inherit; color: inherit; }
 
 .hud {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 1rem;
 }
@@ -425,7 +426,11 @@ button { font: inherit; color: inherit; }
   body { font-size: 15px; }
   .brand-text h1 { font-size: 1rem; }
   .brand-text p { display: none; }
-  .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 窄屏上 HUD 必须排在罐子**上面**：它现在带着「距线」这个关键读数，
+     放到罐子下面就会被挤出首屏，玩家根本看不到自己离满罐还有多远。 */
+  .hud { grid-template-columns: repeat(3, minmax(0, 1fr)); order: -1; }
+  .hud-item dt { font-size: 0.62rem; }
+  .hud-item dd { font-size: 0.95rem; }
   .hud-item dd { font-size: 1rem; }
   .records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* 顶栏在窄屏会折成两行，提示条要往下让开 */
