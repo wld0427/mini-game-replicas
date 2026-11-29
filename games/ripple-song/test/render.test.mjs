@@ -235,6 +235,31 @@ test('端到端：把波源挪到标准解，全部共鸣点点亮并过关', { 
   const lit = await page.locator('#markers .target.is-lit').count();
   const total = await page.locator('#markers .target').count();
   assert.equal(lit, total, `全部共鸣点都应点亮（${lit}/${total}）`);
+
+  // 通关后纪录面板必须**当场刷新**（早期版本只重绘关卡列表，
+  // 纪录面板还停在「还没有通关记录」）；而且行首不能是 undefined ——
+  // 早期版本这里写的是 `s.level`，而文案表里只有 `levels`，渲染出来是
+  // 「undefined 10.2s 100%」，而且**只有通关后才看得见**。
+  const records = await page.evaluate(() => {
+    const el = document.getElementById('records');
+    return {
+      text: el.textContent.replace(/\s+/g, ' ').trim(),
+      rows: el.querySelectorAll('.record-row').length,
+    };
+  });
+  assert.equal(records.rows, 1, '通关后纪录面板应当有一行记录');
+  assert.ok(!records.text.includes('undefined'), `纪录行不能出现 undefined：${records.text}`);
+  assert.ok(!records.text.includes('还没有'), `通关后纪录面板不应还显示「还没有通关记录」：${records.text}`);
+
+  // 关卡解锁链：通关第 1 关后第 2 关解锁，且「下一关」按钮可用
+  const levelBtns = await page.evaluate(() => Array.from(
+    document.querySelectorAll('#levels button'),
+  ).map((b) => ({ text: b.textContent.trim(), disabled: b.disabled })));
+  assert.equal(levelBtns.length, 5, '关卡列表应为 5 关');
+  assert.equal(levelBtns[0].disabled, false, '第 1 关应可玩');
+  assert.equal(levelBtns[1].disabled, false, '通关后第 2 关应解锁');
+  const nextVisible = await page.evaluate(() => !document.getElementById('next-btn').hidden);
+  assert.ok(nextVisible, '通关后应出现「下一关」按钮');
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
 });
 

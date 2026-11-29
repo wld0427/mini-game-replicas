@@ -59,12 +59,12 @@ const STRINGS = {
     subtitle: '你不能点亮目标，你只能移动波',
     time_left: '剩余', resonance: '共鸣值', targets: '共鸣点',
     hint: '方向键 / 拖拽移动波源，让所有共鸣点同时亮起',
-    start: '开始', next_level: '下一关',
+    start: '开始', next_level: '下一关', again: '再来一次', all_clear: '全部关卡已通关 —— 你把整座岛都唱遍了',
     how_to: '怎么玩',
     how_1: '共鸣点不可点击 —— 你没法直接点亮它。',
     how_2: '波源可以随便挪。波会绕过礁石来回叠加，形成驻波。',
     how_3: '把波源挪到某个位置，所有共鸣点会一起亮 —— 那就是解。',
-    levels: '关卡',
+    levels: '关卡', level: '关卡',
     records: '纪录',
     won: '驻波收敛',
     lost: '波散了',
@@ -79,12 +79,12 @@ const STRINGS = {
     subtitle: 'You cannot light the targets — you can only move the wave',
     time_left: 'Time', resonance: 'Resonance', targets: 'Targets',
     hint: 'Arrow keys / drag the source until every target lights at once',
-    start: 'Start', next_level: 'Next level',
+    start: 'Start', next_level: 'Next level', again: 'Play again', all_clear: 'All levels cleared — you sang the whole island',
     how_to: 'How to play',
     how_1: 'Targets cannot be clicked — you can never light them directly.',
     how_2: 'The source moves freely. Waves bounce off reefs and interfere.',
     how_3: 'Move the source until every target lights at once — that is the answer.',
-    levels: 'Levels',
+    levels: 'Levels', level: 'Level',
     records: 'Records',
     won: 'Standing wave',
     lost: 'The wave died',
@@ -99,12 +99,12 @@ const STRINGS = {
     subtitle: '標的は直接消せない。波を動かすだけ',
     time_left: '残り', resonance: '共鳴', targets: '標的',
     hint: '方向キー / ドラッグで波源を動かし、全標的を同時に輝かせる',
-    start: 'スタート', next_level: '次の关卡',
+    start: 'スタート', next_level: '次の关卡', again: 'もう一度', all_clear: '全ステージクリア —— 島じゅうを歌った',
     how_to: '遊び方',
     how_1: '標的はクリックできない —— 直接は消せない。',
     how_2: '波源は自由に動かせる。波は暗礁で反射して干渉する。',
     how_3: '全標的が同時に光る位置に波源を動かせば、それが解だ。',
-    levels: '关卡',
+    levels: '关卡', level: '关卡',
     records: '纪录',
     won: '定常波',
     lost: '波が消えた',
@@ -219,9 +219,24 @@ function renderHud(game) {
   dom.meterFill.style.width = `${Math.round(game.resonance * 100)}%`;
 }
 
+/** 关卡总数（关卡列表就是这么多关）。 */
+const LEVEL_COUNT = 5;
+
+/**
+ * 能不能进入下一关。
+ * 两个条件都要满足：**在关卡列表范围内**、**已经解锁**。
+ * 早期版本这里没有判定 —— 失败后点「下一关」能直接跳进没解锁的关卡，
+ * 打通最后一关还能进列表里根本没有的第 6 关。
+ * @returns {boolean}
+ */
+function canAdvance() {
+  const next = levelIndex + 1;
+  return next < LEVEL_COUNT && next < profile.unlocked;
+}
+
 function renderLevels() {
   dom.levels.innerHTML = '';
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < LEVEL_COUNT; i += 1) {
     const btn = document.createElement('button');
     btn.type = 'button';
     const rec = profile.progress[String(i)];
@@ -336,11 +351,16 @@ function frame(ts) {
       .replace('{n}', levelIndex + 1)
       .replace('{t}', game.elapsed.toFixed(1))
       .replace('{r}', Math.round(game.resonance * 100));
-    dom.startBtn.textContent = s.next_level;
-    dom.nextBtn.hidden = true;
+    // 全部通关了就没有「下一关」，只能重玩
+    const allClear = profile.unlocked > LEVEL_COUNT;
+    dom.startBtn.textContent = canAdvance() ? s.next_level : s.again;
+    dom.nextBtn.hidden = !canAdvance();
     dom.overlay.hidden = false;
     showToast(s.toast_win);
     renderLevels();
+    // 纪录面板也要刷新 —— 不刷的话玩家通关了却还看到「还没有通关记录」
+    renderRecords();
+    if (allClear) dom.overlayHint.textContent = s.all_clear;
   } else if (result === 'lost') {
     const s = STRINGS[lang];
     const dark = game.lit.filter((x) => !x).length;
@@ -349,9 +369,11 @@ function frame(ts) {
     dom.overlaySub.textContent = s.lost_sub.replace('{n}', dark);
     dom.overlayHint.textContent = '';
     dom.startBtn.textContent = s.start;
-    dom.nextBtn.hidden = false;
+    // 失败时不给「下一关」：这一关还没过，下一关没解锁，不能跳过去
+    dom.nextBtn.hidden = true;
     dom.overlay.hidden = false;
     showToast(s.toast_lose);
+    renderRecords();
   }
 }
 
@@ -381,15 +403,13 @@ dom.startBtn.addEventListener('click', () => {
   // 浏览器要求首次发声前有用户手势 —— 这里正好是
   audio.ensure();
   audio.click();
-  if (game && game.state === 'won') {
-    levelIndex += 1;
-    startLevel();
-  } else {
-    startLevel();
-  }
+  // 只有「刚通关」且「下一关确实可以进」时才推进；否则重玩本关
+  if (game && game.state === 'won' && canAdvance()) levelIndex += 1;
+  startLevel();
 });
 
 dom.nextBtn.addEventListener('click', () => {
+  if (!canAdvance()) return; // 没解锁 / 已经是最后一关 → 不许跳
   levelIndex += 1;
   startLevel();
 });
