@@ -459,6 +459,9 @@ function doDrop(worldX) {
   if (rolled.pity) showStageToast(getStrings(lang).pity_hit);
   renderHud();
   renderCodex();
+  // 成就列表也要跟着刷新：成就早就解锁了（提示条都弹了），
+  // 但列表不重绘的话玩家看到的是「提示说解锁了、列表还是 —」的错位画面。
+  renderAchievements();
   renderRecords();
   announce(applied);
 }
@@ -669,6 +672,9 @@ function handleEvent(event) {
     playSettleSound(value);
     renderHud();
     renderCodex();
+    // 成就列表也要跟着刷新：成就早就解锁了（提示条都弹了），
+    // 但列表不重绘的话玩家看到的是「提示说解锁了、列表还是 —」的错位画面。
+    renderAchievements();
     renderRecords();
     announce(applied);
     if (isOverflowing(sim, bounds)) endRun();
@@ -687,6 +693,9 @@ function handleEvent(event) {
     spawnParticles(ball.x, ball.y);
     renderHud();
     renderCodex();
+    // 成就列表也要跟着刷新：成就早就解锁了（提示条都弹了），
+    // 但列表不重绘的话玩家看到的是「提示说解锁了、列表还是 —」的错位画面。
+    renderAchievements();
     renderRecords();
   }
 }

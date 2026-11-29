@@ -146,3 +146,49 @@ test('移动端视口下布局不溢出且能投放', { skip: chromium ? false :
   assert.ok(overflowAfter <= 2, `投放后移动端横向溢出 ${overflowAfter}px`);
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
 });
+
+/**
+ * 成就列表必须**真的刷新**。
+ *
+ * 早期版本只有 renderAll() 会重绘成就列表，事件路径（投球 / 落定 / 爆裂）只重绘
+ * HUD、图鉴和纪录 —— 于是成就其实解锁了、提示条也弹了，但列表上还是「—」。
+ * 玩家看到的是「提示说解锁了、列表没变」的错位画面。
+ * 旧的冒烟用例只断言了成就**条数**（8 条），完全没验过解锁状态，所以一直没被发现。
+ */
+test('成就真的解锁了，列表会当场刷新', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#field-svg');
+
+  const before = await page.evaluate(() => {
+    const li = document.querySelector('#achievements li[data-ach="first_ball"]');
+    return { unlocked: li?.classList.contains('is-unlocked'), text: li?.textContent?.trim() };
+  });
+  assert.equal(before.unlocked, false, '开局不该有成就解锁');
+
+  await page.click('#field-svg', { position: { x: 200, y: 120 } });
+  await page.waitForFunction(
+    () => document.querySelector('#achievements li[data-ach="first_ball"]')?.classList.contains('is-unlocked'),
+    null,
+    { timeout: 5000 },
+  ).catch(() => {});
+
+  const after = await page.evaluate(() => {
+    const li = document.querySelector('#achievements li[data-ach="first_ball"]');
+    return { unlocked: li?.classList.contains('is-unlocked'), text: li?.textContent?.trim() };
+  });
+  assert.equal(after.unlocked, true, `投球后「初次投球」应解锁并点亮，实际：${after.text}`);
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});
