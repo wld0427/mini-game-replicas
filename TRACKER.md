@@ -16,7 +16,7 @@
 | 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 43/43 | ✅ 7/7 | ✅ | ✅ 已过 | https://3kvg1airu5chk.space.mcode.cn | 已交付 |
 | 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://jueu578et2o4k.space.mcode.cn | 已交付 |
 | 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 49/49 | ✅ 2/2 | ✅ | ✅ 已过 | https://vakp34u5tijgg.space.mcode.cn | 已交付 |
-| 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://p8lzhxknhoedg.space.mcode.cn | 已交付 |
+| 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://85jd0yydoqp74.space.mcode.cn | 已交付 |
 | 7 | Ripple Song 涟歌 | 波场物理解谜（新立项） | 你不能点亮目标，你只能移动波：160×90 波动方程场 + 相干波源 + 礁石吸收 + 驻波干涉 + 共鸣点阈值点亮 | `games/ripple-song/` | ✅ 32/32 | ✅ 7/7 | ✅ | ✅ 已过 | https://1kmv6wsqypd39.space.mcode.cn | 已交付 |
 
 ## 进度快照（2026-11-27）
@@ -122,7 +122,8 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 > tetra-cascade ✅ 已做（8 条路径全部正常，见 `docs/audit/tetra-cascade.md` 的 E2 节）；
 > ball-foundry ✅ 已做（抓出 1 条 P1，见上一条）；
 > ripple-song ✅ 已做（**抓出 3 条 P1 + 1 条渲染 bug，全在关卡解锁链上**，见 `games/ripple-song/docs/acceptance.md`）；
-> **还剩 4 款没做**：kanji-rush / element-forge / angler-almanac / townscript。
+> townscript ✅ 已做（未发现问题，顺手补掉拆除路径漏刷成就面板的潜在隐患，见 `docs/audit/townscript.md` 的 D2 节）；
+> **还剩 3 款没做**：kanji-rush / element-forge / angler-almanac。
 
 > ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
 > ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
@@ -148,7 +149,7 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 | Angler's Almanac | https://sw066j4tihcyh.space.mcode.cn | 2026-11-25 |
 | Tetra Cascade | https://jueu578et2o4k.space.mcode.cn | 2026-11-29（四道门禁全绿 + 消行翻转 P0 修复 + 打磨后重新部署；前一版 https://lev4sx9p9ts9d.space.mcode.cn，旧地址 https://y9d2m3o4y6ve9.space.mcode.cn） |
 | Ball Foundry | https://vakp34u5tijgg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 过门禁后自查再修「成就列表不刷新」后重新部署；前一版 https://w926zl3ou2xcg.space.mcode.cn，更早 https://rhgu3kwxcpak6.space.mcode.cn） |
-| Townscript 城痕 | https://p8lzhxknhoedg.space.mcode.cn | 2026-11-27（门禁 + P0 存档缺陷修复后重新部署；旧地址 https://5bqw3wzkboaey.space.mcode.cn） |
+| Townscript 城痕 | https://85jd0yydoqp74.space.mcode.cn | 2026-11-29（过门禁后自查：未发现问题，顺手补掉拆除路径漏刷成就面板的潜在隐患后重新部署；前一版 https://p8lzhxknhoedg.space.mcode.cn，旧地址 https://5bqw3wzkboaey.space.mcode.cn） |
 | Ripple Song 涟歌 | https://odylj9znjbjti.space.mcode.cn | 2026-11-29（**过门禁后自查**：关卡解锁链 3 条 P1 + 纪录行渲染成 undefined，全部修掉后重新部署；前一版 https://1kmv6wsqypd39.space.mcode.cn，更早 https://y954pn14420m8.space.mcode.cn） |
 
 ## GitHub 同步状态
