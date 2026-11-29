@@ -547,6 +547,9 @@ function doRemove(c, r) {
   updateHint();
   renderHud();
   renderDex();
+  // 拆除路径也要刷成就面板：今天还没有依赖拆除的成就，
+  // 但这条路径一旦漏掉，以后加一条「铲平大师」就会解锁了却看不见。
+  renderAchievements();
   renderRecords();
   renderTown();
 }
