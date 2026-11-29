@@ -118,6 +118,11 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 > 旧冒烟用例只断言了成就**条数**（8 条），完全没验过解锁状态，所以一直没被发现。
 > 自查脚本：`docs/audit/ball-foundry.postgate.audit.browser.mjs`。
 
+> 📋 **过门禁后自查的进度**（每款都要做一遍，查审计没覆盖到的玩家路径）：
+> tetra-cascade ✅ 已做（8 条路径全部正常，见 `docs/audit/tetra-cascade.md` 的 E2 节）；
+> ball-foundry ✅ 已做（抓出 1 条 P1，见上一条）；
+> **还剩 5 款没做**：kanji-rush / element-forge / angler-almanac / townscript / ripple-song。
+
 > ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
 > ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
 >    但球的**净位移是 0**。要用「窗口净位移」判，而且要用**窗口起点**而不是每帧重置的参考点。
