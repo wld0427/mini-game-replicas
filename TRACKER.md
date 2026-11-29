@@ -15,7 +15,7 @@
 | 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 46/46 | ✅ 9/9 | ✅ | ✅ 已过 | https://zr6vv3h2bn8e3.space.mcode.cn | 已交付 |
 | 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 43/43 | ✅ 7/7 | ✅ | ✅ 已过 | https://3kvg1airu5chk.space.mcode.cn | 已交付 |
 | 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://jueu578et2o4k.space.mcode.cn | 已交付 |
-| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 48/48 | ✅ 2/2 | ✅ | ✅ 已过 | https://w926zl3ou2xcg.space.mcode.cn | 已交付 |
+| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 49/49 | ✅ 2/2 | ✅ | ✅ 已过 | https://vakp34u5tijgg.space.mcode.cn | 已交付 |
 | 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://p8lzhxknhoedg.space.mcode.cn | 已交付 |
 | 7 | Ripple Song 涟歌 | 波场物理解谜（新立项） | 你不能点亮目标，你只能移动波：160×90 波动方程场 + 相干波源 + 礁石吸收 + 驻波干涉 + 共鸣点阈值点亮 | `games/ripple-song/` | ✅ 32/32 | ✅ 7/7 | ✅ | ✅ 已过 | https://1kmv6wsqypd39.space.mcode.cn | 已交付 |
 
@@ -27,7 +27,7 @@
 | element-forge | 46 | 9 | 19 | ✅ | ✅ 已过（含 4 处结构性空洞修复） |
 | angler-almanac | 43 | 7 | 16 | ✅ | ✅ 已过（审计 9 项缺陷 + 4 项盲区全修，含起竿窗口判负） |
 | tetra-cascade | 56 | 6 | 21 | ✅ | ✅ 已过（**修掉 2 条 P0**：消行后堆叠上下翻转「一消行就死」+ I 块贴右墙转不动；另修 3 条 P1 / 2 条 P2 与 6 项打磨） |
-| ball-foundry | 48 | 2 | 22 | ✅ | ✅ 已过（**修掉 1 条致命 P0「僵尸堆」+ 2 条 P1 + 3 条 P2**；挖出 3 个真物理缺陷） |
+| ball-foundry | 49 | 2 | 22 | ✅ | ✅ 已过（**修掉 1 条致命 P0「僵尸堆」+ 2 条 P1 + 3 条 P2**；挖出 3 个真物理缺陷；**过门禁后自查又抓出 1 条 P1「成就解锁了但列表永远不刷新」**） |
 | townscript | 42 | 6 | 20 | ✅ | ✅ 已过（3 条 P0 存档级缺陷已修） |
 | ripple-song | 32 | 7 | 20 | ✅ | ✅ 已过（四道门禁全绿，端到端可真实通关） |
 
@@ -110,6 +110,14 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 难度契约三档实测 **90 颗（轮转铺开）/ 20 颗（同列不规划）/ 0 颗（挂机零产出）**，
 四张截图人工核对过，部署 https://w926zl3ou2xcg.space.mcode.cn（curl 200，线上浏览器实测 8/8 全部落定并结算铜钱）。
 
+> ⚠️ **过门禁后一定要再自查一轮**（ball-foundry 实证）：门禁全绿之后，
+> 按「结构性空洞通用排查法」查**审计脚本没覆盖到的玩家路径**，
+> 又抓出一条 P1：**成就其实解锁了、提示条也弹了，但成就列表永远不刷新**
+> （`renderAchievements()` 只在 `renderAll()` 里被调用，三条事件路径都漏了）——
+> 玩家看到的是「提示说解锁了、列表还是 —」的错位画面。
+> 旧冒烟用例只断言了成就**条数**（8 条），完全没验过解锁状态，所以一直没被发现。
+> 自查脚本：`docs/audit/ball-foundry.postgate.audit.browser.mjs`。
+
 > ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
 > ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
 >    但球的**净位移是 0**。要用「窗口净位移」判，而且要用**窗口起点**而不是每帧重置的参考点。
@@ -133,7 +141,7 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 | Element Forge | https://zr6vv3h2bn8e3.space.mcode.cn | 2026-11-26（门禁修复 + 审计空洞修复后重新部署；前一版 https://glihx7ovioszc.space.mcode.cn，首版 https://h3insrj3ydjpe.space.mcode.cn） |
 | Angler's Almanac | https://sw066j4tihcyh.space.mcode.cn | 2026-11-25 |
 | Tetra Cascade | https://jueu578et2o4k.space.mcode.cn | 2026-11-29（四道门禁全绿 + 消行翻转 P0 修复 + 打磨后重新部署；前一版 https://lev4sx9p9ts9d.space.mcode.cn，旧地址 https://y9d2m3o4y6ve9.space.mcode.cn） |
-| Ball Foundry | https://w926zl3ou2xcg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 打磨后重新部署；前一版 https://rhgu3kwxcpak6.space.mcode.cn） |
+| Ball Foundry | https://vakp34u5tijgg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 过门禁后自查再修「成就列表不刷新」后重新部署；前一版 https://w926zl3ou2xcg.space.mcode.cn，更早 https://rhgu3kwxcpak6.space.mcode.cn） |
 | Townscript 城痕 | https://p8lzhxknhoedg.space.mcode.cn | 2026-11-27（门禁 + P0 存档缺陷修复后重新部署；旧地址 https://5bqw3wzkboaey.space.mcode.cn） |
 | Ripple Song 涟歌 | https://1kmv6wsqypd39.space.mcode.cn | 2026-11-28（四道门禁全绿：逻辑层 + WebGL2 + 粒子层 + 音频手感层 + 交付验收；前一版 https://y954pn14420m8.space.mcode.cn） |
 
