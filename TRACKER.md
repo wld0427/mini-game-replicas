@@ -121,7 +121,8 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 > 📋 **过门禁后自查的进度**（每款都要做一遍，查审计没覆盖到的玩家路径）：
 > tetra-cascade ✅ 已做（8 条路径全部正常，见 `docs/audit/tetra-cascade.md` 的 E2 节）；
 > ball-foundry ✅ 已做（抓出 1 条 P1，见上一条）；
-> **还剩 5 款没做**：kanji-rush / element-forge / angler-almanac / townscript / ripple-song。
+> ripple-song ✅ 已做（**抓出 3 条 P1 + 1 条渲染 bug，全在关卡解锁链上**，见 `games/ripple-song/docs/acceptance.md`）；
+> **还剩 4 款没做**：kanji-rush / element-forge / angler-almanac / townscript。
 
 > ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
 > ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
@@ -148,7 +149,7 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 | Tetra Cascade | https://jueu578et2o4k.space.mcode.cn | 2026-11-29（四道门禁全绿 + 消行翻转 P0 修复 + 打磨后重新部署；前一版 https://lev4sx9p9ts9d.space.mcode.cn，旧地址 https://y9d2m3o4y6ve9.space.mcode.cn） |
 | Ball Foundry | https://vakp34u5tijgg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 过门禁后自查再修「成就列表不刷新」后重新部署；前一版 https://w926zl3ou2xcg.space.mcode.cn，更早 https://rhgu3kwxcpak6.space.mcode.cn） |
 | Townscript 城痕 | https://p8lzhxknhoedg.space.mcode.cn | 2026-11-27（门禁 + P0 存档缺陷修复后重新部署；旧地址 https://5bqw3wzkboaey.space.mcode.cn） |
-| Ripple Song 涟歌 | https://1kmv6wsqypd39.space.mcode.cn | 2026-11-28（四道门禁全绿：逻辑层 + WebGL2 + 粒子层 + 音频手感层 + 交付验收；前一版 https://y954pn14420m8.space.mcode.cn） |
+| Ripple Song 涟歌 | https://odylj9znjbjti.space.mcode.cn | 2026-11-29（**过门禁后自查**：关卡解锁链 3 条 P1 + 纪录行渲染成 undefined，全部修掉后重新部署；前一版 https://1kmv6wsqypd39.space.mcode.cn，更早 https://y954pn14420m8.space.mcode.cn） |
 
 ## GitHub 同步状态
 
