@@ -607,6 +607,9 @@ function doCast() {
   pending = null;
   lastResult = null;
   renderCatch();
+  // 抛竿之后统计面板要当场更新：「抛竿」计数是这一步刚加的，
+  // 不重绘的话它要等到下一次结算才跳出来 —— 玩家看着像没记上。
+  renderStats();
   setPhase('waiting');
   playCastSound();
   startLoop();

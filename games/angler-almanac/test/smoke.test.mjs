@@ -424,3 +424,41 @@ test('遛鱼命中甜区有视觉反馈与连击计数，张力配色随分区�
   assert.match(combo, /×\d+/, `命中后应显示连击计数，实际「${combo}」`);
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
 });
+
+/**
+ * 抛竿之后统计面板要**当场**刷新。
+ *
+ * 早期版本只有结算 / 买装备 / 切语言 / 重置才会整块重绘，
+ * 于是「抛竿」计数要等到这一竿结束（钓到鱼或断线）才跳出来 ——
+ * 玩家看着像没记上这一竿。
+ *
+ * @covers F-005
+ */
+test('抛竿后「抛竿」计数当场 +1', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#scene');
+
+  const before = Number((await page.textContent('#stat-casts')).trim());
+  await page.click('#cast-btn');
+  await page.waitForFunction(
+    (n) => Number(document.getElementById('stat-casts').textContent.trim()) === n + 1,
+    before,
+    { timeout: 5000 },
+  ).catch(() => {});
+  const after = Number((await page.textContent('#stat-casts')).trim());
+  assert.equal(after, before + 1, `抛竿后「抛竿」计数应立刻变成 ${before + 1}，实际 ${after}`);
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});
