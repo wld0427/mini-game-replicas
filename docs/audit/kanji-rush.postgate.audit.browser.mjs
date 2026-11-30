@@ -112,22 +112,41 @@ console.log('\n=== B. 抽取之后：卡面 / 图鉴 / 日志 / 成就 / 分档 
 
 console.log('\n=== C. 加速徽标：传说以上才亮 ===');
 {
-  const page = await newPage();
+  // 老写法是「连抽 40 次，看有没有抽到传说」—— 那是**抛硬币**：
+  // 档位权重 n100 / r45 / sr18 / **ssr5** / ur1，抽中传说以上的概率只有 (5+1)/169 = 3.55%，
+  // 40 次都抽不中的概率 **23.5%**。实测就在第 8 道闸门里假失败过一次（2026-11-30）。
+  //
+  // 改用**保底**做成确定性的：预置 pity = 60（= PITY_LIMIT），
+  // 按规则下一抽**必定**出传说（src/logic.js:172）→ 加速徽标必定点亮。
+  const page = await newPage({
+    state: {
+      pulls: 59,
+      pity: 60,
+      pityBreaks: 0,
+      combo: 0,
+      bestCombo: 0,
+      surge: 0,
+      collection: {},
+      tierCounts: { n: 0, r: 0, sr: 0, ssr: 0, ur: 0 },
+      log: [],
+      achievements: {},
+      startedAt: null,
+    },
+  });
   const before = await snap(page);
-  // 连抽 40 次，看有没有抽到传说/神话（surge 只在传说以上触发）
-  let sawSurge = false;
-  for (let i = 0; i < 40; i += 1) {
-    await page.click('#pull-btn');
-    await page.waitForTimeout(140);
-    const s = await snap(page);
-    if (s.surge) { sawSurge = true; break; }
-  }
+  before.surge === false ? ok('初始没有加速徽标') : bad('初始就亮着加速徽标');
+  await page.click('#pull-btn');
+  // 翻卡演出有节奏，徽标是在重绘时点亮的 → 轮询等它亮，别用固定 sleep
+  const lit = await page.waitForFunction(
+    () => !document.getElementById('surge-badge')?.hidden,
+    null,
+    { timeout: 20000 },
+  ).then(() => true).catch(() => false);
   const during = await snap(page);
   console.log('   抽取后：', JSON.stringify(during));
-  sawSurge
-    ? ok('抽到传说以上后加速徽标点亮')
-    : bad('40 次抽取都没点亮加速徽标 —— surge 提示可能没接上');
-  before.surge === false ? ok('初始没有加速徽标') : bad('初始就亮着加速徽标');
+  lit
+    ? ok('保底抽出传说后加速徽标点亮')
+    : bad('保底抽出传说了，加速徽标却没亮 —— surge 提示可能没接上');
   await page.context().close();
 }
 
