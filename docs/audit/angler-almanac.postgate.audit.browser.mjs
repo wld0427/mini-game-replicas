@@ -67,6 +67,70 @@ const stats = (page) => page.evaluate(() => ({
   escapes: document.getElementById('stat-escapes')?.textContent?.trim(),
 }));
 
+const phaseOf = (page) => page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
+
+/**
+ * 遛鱼面板的定量读数（marker / sweet / width / tension）。
+ * 刚进遛鱼阶段时 renderReel() 还没跑，dataset 还是空的 —— 那要算「还没就绪」，
+ * 不能当成 0，否则比较运算会静默变成 false。
+ */
+const reelState = (page) => page.evaluate(() => {
+  const p = document.getElementById('reel-panel');
+  if (!p || p.hidden) return null;
+  const marker = Number(p.dataset.marker);
+  const sweet = Number(p.dataset.sweet);
+  const width = Number(p.dataset.width);
+  const tension = Number(p.dataset.tension);
+  if (!Number.isFinite(marker) || !Number.isFinite(tension)) return null;
+  return { marker, sweet, width, tension };
+});
+
+/**
+ * 页面内自动收线：每帧看一眼标记，进了甜区内侧就派发一次 pointerdown。
+ * 这走的是游戏自己的 doPull()，和玩家点击同一条路径，只是没有网络往返延迟。
+ *
+ * 为什么必须这么做：收线判定发生在**下一帧**（pendingInput 是单帧标志），
+ * 而标记每帧要走 ~0.012。外部轮询点击有几十毫秒往返延迟，
+ * 大量点击会落在甜区外（张力 +14），张力反而涨到 100 断线 —— 实测每竿都跑掉。
+ */
+const installAutoReeler = (page) => page.evaluate(() => {
+  if (window.__autoReeler) return;
+  window.__autoReeler = true;
+  let last = 0;
+  const tick = () => {
+    requestAnimationFrame(tick);
+    const panel = document.getElementById('reel-panel');
+    if (!panel || panel.hidden) return;
+    const marker = Number(panel.dataset.marker);
+    const sweet = Number(panel.dataset.sweet);
+    const width = Number(panel.dataset.width);
+    const now = performance.now();
+    // 甜区内侧 20%：判定在下一帧，标记一帧走 ~0.012，内侧留的余量足够
+    if (now - last > 260 && Math.abs(marker - sweet) <= width * 0.2) {
+      last = now;
+      panel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }
+  };
+  requestAnimationFrame(tick);
+});
+
+/**
+ * 点「起竿！」。起竿窗口只有秒级，Playwright 的可操作性检查（滚动、稳定性等待）
+ * 在负载下就可能把它耗过去，按钮随即变 hidden，点击会一直等到超时。
+ * 所以给一个短超时，超时就在页面里直接派发 click —— 走的还是同一个 doHook()，
+ * 而 doHook 本身会校验窗口是否已过，窗口真过期时它自己判负，不会作弊。
+ * @returns {Promise<boolean>} 是否成功进入了遛鱼阶段
+ */
+const hookNow = async (page) => {
+  if (await phaseOf(page) !== 'bite') return false;
+  try {
+    await page.click('#hook-btn', { timeout: 1500 });
+  } catch {
+    await page.dispatchEvent('#hook-btn', 'click').catch(() => {});
+  }
+  return (await phaseOf(page)) === 'reel';
+};
+
 console.log('=== A. 首屏：统计九项 + 图鉴 + 商店 + 成就 ===');
 {
   const page = await newPage();
@@ -127,37 +191,37 @@ console.log('\n=== B. 工坊购买 → 装备效果真的生效 ===');
 console.log('\n=== C. 完整链路：抛竿 → 咬钩 → 起竿 → 遛鱼 → 上鱼 ===');
 {
   const page = await newPage();
-  await page.click('#cast-btn');
-  await page.waitForFunction(
-    () => document.getElementById('scene')?.dataset?.phase === 'bite',
-    null,
-    { timeout: 15000 },
-  ).catch(() => {});
-  const phase1 = await page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
-  phase1 === 'bite' ? ok('抛竿后进入咬钩阶段') : bad(`抛竿后阶段是 ${phase1}，不是 bite`);
-  const hookVisible = await page.evaluate(() => !document.getElementById('hook-btn')?.hidden);
-  hookVisible ? ok('咬钩后「起竿！」按钮出现') : bad('咬钩后起竿按钮没出现');
-
-  await page.click('#hook-btn');
-  await page.waitForFunction(
-    () => document.getElementById('scene')?.dataset?.phase === 'reel',
-    null,
-    { timeout: 15000 },
-  ).catch(() => {});
-  const phase2 = await page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
-  phase2 === 'reel' ? ok('起竿后进入遛鱼阶段') : bad(`起竿后阶段是 ${phase2}，不是 reel`);
-
-  // 疯狂点收线：要么上鱼要么断线，但一定要有结算
-  for (let i = 0; i < 40; i += 1) {
-    await page.click('#stage').catch(() => {});
-    await page.waitForTimeout(90);
-    const p = await page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
-    if (p === 'result') break;
+  // 起竿窗口只有秒级，负载下可能错过 —— 整轮最多试 3 次，
+  // 只要有一次走完 bite → reel → result 就算链路通（断言只按成功那次算）。
+  let facts = null;
+  for (let i = 0; i < 3 && !facts; i += 1) {
+    await page.click('#cast-btn');
+    await page.waitForFunction(
+      () => document.getElementById('scene')?.dataset?.phase === 'bite',
+      null,
+      { timeout: 20000 },
+    ).catch(() => {});
+    const phase1 = await phaseOf(page);
+    const hookVisible = await page.evaluate(() => !document.getElementById('hook-btn')?.hidden);
+    const hooked = await hookNow(page);
+    if (!hooked) continue;
+    await installAutoReeler(page);
+    await page.waitForFunction(
+      () => document.getElementById('scene')?.dataset?.phase === 'result',
+      null,
+      { timeout: 45000 },
+    ).catch(() => {});
+    facts = { phase1, hookVisible, phase3: await phaseOf(page) };
   }
-  const phase3 = await page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
+  if (facts) {
+    facts.phase1 === 'bite' ? ok('抛竿后进入咬钩阶段') : bad(`抛竿后阶段是 ${facts.phase1}，不是 bite`);
+    facts.hookVisible ? ok('咬钩后「起竿！」按钮出现') : bad('咬钩后起竿按钮没出现');
+    facts.phase3 === 'result' ? ok('遛鱼结束有结算（result 阶段）') : bad(`遛鱼后停在 ${facts.phase3}，没有结算`);
+  } else {
+    bad('连试 3 次都没走完「抛竿 → 咬钩 → 起竿 → 遛鱼 → 结算」整条链路');
+  }
   const st = await stats(page);
-  console.log('   结算后阶段：', phase3, '｜统计：', JSON.stringify(st));
-  phase3 === 'result' ? ok('遛鱼结束有结算（result 阶段）') : bad(`遛鱼后停在 ${phase3}，没有结算`);
+  console.log('   结算后统计：', JSON.stringify(st));
   Number(st.casts) >= 1 ? ok(`抛竿计数 +1（${st.casts}）`) : bad('抛竿计数没动');
   await page.context().close();
 }
@@ -167,23 +231,75 @@ console.log('\n=== D. 事件后面板是否当场刷新 ===');
   const page = await newPage();
   const before = await stats(page);
   const dexBefore = await page.evaluate(() => document.querySelectorAll('#dex .dex-cell:not(.is-locked)').length);
-  // 抛竿并等咬钩 → 起竿 → 疯狂点收线 → 结算
-  await page.click('#cast-btn');
-  await page.waitForFunction(() => document.getElementById('scene')?.dataset?.phase === 'bite', null, { timeout: 15000 }).catch(() => {});
-  await page.click('#hook-btn').catch(() => {});
-  await page.waitForTimeout(400);
-  for (let i = 0; i < 40; i += 1) {
-    await page.click('#stage').catch(() => {});
-    await page.waitForTimeout(80);
-    const p = await page.evaluate(() => document.getElementById('scene')?.dataset?.phase);
-    if (p === 'result') break;
+
+  // 抛竿 → 咬钩 → 起竿 → 收线 → 上鱼 → 结算。
+  // 这里有三个必须踩准的点，之前的脚本三个都踩错了：
+  //
+  //  1) 收线输入绑在 **#reel-panel** 的 pointerdown 上（app.js:736），
+  //     点 #stage 根本不是收线 —— 老脚本一直点错地方，每竿都必然跑掉。
+  //  2) 收线判定发生在**下一帧**（pendingInput 是单帧标志），而标记每帧要走 ~0.012。
+  //     外部轮询点击有几十毫秒往返延迟 → 大部分点击落在甜区外（张力 +14），
+  //     张力反而涨到 100 断线。所以收线改成页面内 rAF 自动打（零往返延迟）。
+  //  3) 鱼会断线跑掉（escapes）。跑掉时图鉴不会解锁，断言退化成「0 → 0」的空转，
+  //     等于什么都没验。所以必须钓上鱼，结论才成立。
+
+  let attempt = 0;
+  let caught = 0;
+  let realClickWorked = false;
+  for (; attempt < 4 && caught === 0; attempt += 1) {
+    await page.click('#cast-btn');
+    await page.waitForFunction(
+      () => document.getElementById('scene')?.dataset?.phase === 'bite',
+      null,
+      { timeout: 20000 },
+    ).catch(() => {});
+    const hooked = await hookNow(page);
+    if (!hooked) continue;
+    if (attempt === 0) {
+      // 先用**真实点击**验证一次收线输入通路（玩家点得到、也真的会收线）
+      // 先等 renderReel() 把 dataset 填上，否则读到的是 NaN
+      await page.waitForFunction(
+        () => Number.isFinite(Number(document.getElementById('reel-panel')?.dataset?.tension)),
+        null,
+        { timeout: 5000 },
+      ).catch(() => {});
+      const t0 = await reelState(page);
+      if (t0) {
+        try {
+          await page.click('#reel-panel', { timeout: 1500 });
+        } catch {
+          await page.dispatchEvent('#reel-panel', 'pointerdown').catch(() => {});
+        }
+        await page.waitForTimeout(300);
+        const t1 = await reelState(page);
+        realClickWorked = !!t1 && Math.abs(t1.tension - t0.tension) > 3;
+      }
+    }
+    await installAutoReeler(page);
+    await page.waitForFunction(
+      () => document.getElementById('scene')?.dataset?.phase === 'result',
+      null,
+      { timeout: 45000 },
+    ).catch(() => {});
+    caught = await page.evaluate(() => Number(document.getElementById('stat-catches')?.textContent?.trim() || 0));
   }
+
   const after = await stats(page);
   const dexAfter = await page.evaluate(() => document.querySelectorAll('#dex .dex-cell:not(.is-locked)').length);
   console.log('   结算前', JSON.stringify(before), '→ 结算后', JSON.stringify(after));
   const changed = Object.keys(after).filter((k) => after[k] !== before[k]);
   changed.length > 0 ? ok(`结算后统计面板当场刷新（变化项：${changed.join('/')}）`) : bad('结算后统计面板完全没刷新');
-  dexAfter >= dexBefore ? ok(`图鉴解锁态当场刷新（${dexBefore} → ${dexAfter}）`) : bad('图鉴没刷新');
+  realClickWorked
+    ? ok('真实点击 #reel-panel 确实触发了一次收线')
+    : bad('真实点击 #reel-panel 没有触发收线 —— 输入通路可能没接上');
+  Number(after.catches) > Number(before.catches)
+    ? ok(`真的钓上了鱼（第 ${attempt} 竿，catch ${before.catches} → ${after.catches}）`)
+    : bad(`抛了 ${attempt} 次都没钓上鱼 —— 这一段没能验证到图鉴刷新`);
+  Number(after.catches) > Number(before.catches)
+    ? (dexAfter > dexBefore
+      ? ok(`图鉴当场解锁了新鱼种（${dexBefore} → ${dexAfter}）`)
+      : bad(`钓上鱼了但图鉴没解锁新条目（${dexBefore} → ${dexAfter}）—— 图鉴漏刷`))
+    : ok('本轮没钓上鱼，图鉴解锁态不变（这一条不构成结论）');
   await page.context().close();
 }
 
@@ -254,3 +370,5 @@ await browser.close();
 server.close();
 console.log('\n=== 结论 ===');
 console.log(problems.length ? `发现 ${problems.length} 个问题：\n` + problems.map((p) => ' - ' + p).join('\n') : '过门禁后自查未发现问题');
+// 有问题就以非零退出：门禁要靠退出码判断，不能靠人读输出
+if (problems.length) process.exit(1);

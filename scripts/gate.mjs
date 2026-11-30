@@ -10,6 +10,7 @@
  *   3. 功能追溯矩阵      scripts/feature-trace.mjs
  *   4. 全量测试          scripts/run-tests.mjs
  *   4b. 静态体检         scripts/static-sweep.mjs（i18n 键 / DOM id 自洽）
+ *   4c. 过门禁后自查     docs/audit/<slug>.postgate.audit.browser.mjs（浏览器实证）
  *   5. 验收记录核对      docs/acceptance.md 覆盖全部功能 ID
  *   6. 追踪表一致性      games/ 下的项目必须在 TRACKER.md 登记；
  *                       标记为「已交付」的项目必须全部通过以上检查
@@ -29,7 +30,9 @@ const repoRoot = path.resolve(here, '..');
 
 function run(script, args = []) {
   return new Promise((resolve) => {
-    const child = spawn('node', [path.join(here, script), ...args], {
+    // script 可以是 scripts/ 下的相对名，也可以是仓库内的绝对路径
+    const target = path.isAbsolute(script) ? script : path.join(here, script);
+    const child = spawn('node', [target, ...args], {
       cwd: repoRoot,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -44,6 +47,20 @@ function check(label, ok, detail = '') {
   const mark = ok ? '✓' : '✗';
   console.log(`  ${mark} ${label}${detail ? ` — ${detail}` : ''}`);
   return ok;
+}
+
+/** 限并发的任务池：浏览器自查很吃内存，不能一次全开；但串行又太慢。 */
+async function runPool(items, limit, worker) {
+  const results = [];
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const i = cursor++;
+      results[i] = await worker(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 async function main() {
@@ -84,6 +101,53 @@ async function main() {
   const sweep = await run('static-sweep.mjs');
   passed = check('静态体检（i18n 键 / DOM id 自洽）', sweep.code === 0) && passed;
   if (sweep.code !== 0) console.log(sweep.out.split('\n').slice(-20).map((l) => `      ${l}`).join('\n'));
+
+  // 4c. 过门禁后的结构性空洞自查（浏览器实证）
+  // 这一步是仓库自己的规矩（「每款游戏过门禁后必做一遍」）：
+  // 2026-11-30 那一轮自查就在 7 款里抓出 5 条真缺陷，
+  // 全都是机器闸门看不见的（成就解锁了但列表不刷新、纪录面板停在旧数据、
+  // 切语言后卡面还停在旧语言……）。所以它必须由闸门强制，不能靠自觉。
+  const postgateMissing = [];
+  const postgateFailed = [];
+  const toRun = [];
+  for (const slug of allGames) {
+    const script = path.join(repoRoot, 'docs', 'audit', `${slug}.postgate.audit.browser.mjs`);
+    try {
+      await readFile(script);
+    } catch {
+      postgateMissing.push(slug);
+      continue;
+    }
+    if (!scope.includes(slug)) continue; // 只跑本次门禁范围内的游戏
+    toRun.push({ slug, script });
+  }
+  // 并发上限 2：本机只有 2 个 CPU 核，每个自查脚本都要起一个 chromium，
+  // 开太多会互相抢 CPU，把页面帧率拖到 2fps 以下 —— 而 headless 软渲染本来就只有 ~4fps，
+  // 帧率一低，游戏钟就跟不上真实时间（「等时限走完」那种用例会假超时）。
+  //
+  // ripple-song 用的是 swiftshader 软件渲染（WebGL2），最吃 CPU，
+  // 所以让它**独占机器**先跑完，其余的再两两并行。
+  const QUIET = ['ripple-song'];
+  const quietJobs = toRun.filter((j) => QUIET.includes(j.slug));
+  const restJobs = toRun.filter((j) => !QUIET.includes(j.slug));
+
+  const runPostgate = async ({ slug, script }) => {
+    const r = await run(script);
+    if (r.code !== 0) {
+      postgateFailed.push(slug);
+      console.log(`   ── ${slug} ──`);
+      console.log(r.out.split('\n').filter((l) => l.includes('✗') || l.includes('发现')).map((l) => `      ${l}`).join('\n'));
+    } else {
+      console.log(`      ✓ ${slug}`);
+    }
+  };
+
+  for (const job of quietJobs) await runPostgate(job);
+  await runPool(restJobs, 2, runPostgate);
+  passed = check('过门禁后自查（浏览器实证）', postgateFailed.length === 0,
+    postgateFailed.length ? `不通过：${postgateFailed.join(', ')}` : `范围内 ${toRun.length} 款全部通过`) && passed;
+  passed = check('每款游戏都有过门禁后自查脚本', postgateMissing.length === 0,
+    postgateMissing.length ? `缺少：${postgateMissing.join(', ')}` : `${allGames.length} 款齐全`) && passed;
 
   // 5 + 6. 追踪表一致性：games/ 必须在 TRACKER.md 登记；「已交付」必须过门禁
   let trackerText = '';

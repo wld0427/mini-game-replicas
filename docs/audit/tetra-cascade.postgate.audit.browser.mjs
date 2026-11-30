@@ -262,3 +262,5 @@ await browser.close();
 server.close();
 console.log('\n=== 结论 ===');
 console.log(problems.length ? `发现 ${problems.length} 个问题：\n` + problems.map((p) => ' - ' + p).join('\n') : '过门禁后自查未发现问题');
+// 有问题就以非零退出：门禁要靠退出码判断，不能靠人读输出
+if (problems.length) process.exit(1);

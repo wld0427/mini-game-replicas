@@ -39,10 +39,15 @@ async function newPage(opts = {}) {
     locale: 'zh-CN',
   });
   const page = await ctx.newPage();
-  if (opts.unlocked) {
+  if (opts.unlocked || opts.progress) {
     await page.addInitScript(
       ([k, v]) => window.localStorage.setItem(k, v),
-      ['ripple-song-profile-v1', JSON.stringify({ version: 1, progress: {}, unlocked: opts.unlocked, lang: 'zh' })],
+      ['ripple-song-profile-v1', JSON.stringify({
+        version: 1,
+        progress: opts.progress || {},
+        unlocked: opts.unlocked || 0,
+        lang: 'zh',
+      })],
     );
   }
   const errs = [];
@@ -112,13 +117,16 @@ console.log('\n=== B. 关卡解锁链：通关第 1 关 → 第 2 关解锁 → 
     const afterWin = await page.evaluate(() => ({
       title: document.getElementById('overlay-title').textContent.trim(),
       nextVisible: !document.getElementById('next-btn').hidden,
+      // 纪录行的 class 是 record-row，空态是一个 <p> 占位 —— 用结构判据，不靠中文文案
+      rows: document.querySelectorAll('#records .record-row').length,
+      placeholders: document.querySelectorAll('#records > p').length,
       records: document.getElementById('records').textContent.replace(/\s+/g, ' ').trim(),
     }));
     console.log('   过关后：', JSON.stringify(afterWin).slice(0, 220));
     afterWin.nextVisible ? ok('过关后出现「下一关」按钮') : bad('过关后没有「下一关」按钮 —— 解锁链断了');
-    afterWin.records && afterWin.records.length > 0 && !afterWin.records.includes('还没有')
-      ? ok(`过关后纪录面板刷新了（${afterWin.records.slice(0, 40)}…）`)
-      : bad(`过关后纪录面板没刷新，仍显示「${afterWin.records}」`);
+    afterWin.rows >= 1 && afterWin.placeholders === 0
+      ? ok(`过关后纪录面板刷新了（${afterWin.rows} 条记录：${afterWin.records.slice(0, 40)}…）`)
+      : bad(`过关后纪录面板没刷新（记录行 ${afterWin.rows} 条 / 占位 ${afterWin.placeholders} 个）：「${afterWin.records}」`);
 
     const ls2 = await levels(page);
     ls2[1] && !ls2[1].locked
@@ -127,7 +135,19 @@ console.log('\n=== B. 关卡解锁链：通关第 1 关 → 第 2 关解锁 → 
 
     // 点「下一关」→ 切到第 2 关，且第 2 关要比第 1 关难
     await page.click('#next-btn');
-    await page.waitForTimeout(600);
+    // HUD 是在 rAF 帧里刷的，而 headless 软渲染只有 ~4fps：实测点击后 600ms 读到的
+    // 还是第 1 关的旧值 45，约 1.5s 后才变成 55。
+    // 所以这里必须轮询等 HUD 真的切过去 —— 而且要**等值**，不能只断言 > 0
+    //（旧断言「HUD 有值」在 HUD 停在上一关时也会照样放行）。
+    const expectedTime = await page.evaluate(async () => {
+      const mod = await import('/src/logic.js');
+      return mod.createLevel(20261127, 1).timeLimit;
+    });
+    const switched = await page.waitForFunction(
+      (t) => document.getElementById('hud-time').textContent.trim() === String(t),
+      expectedTime,
+      { timeout: 60000 },
+    ).then(() => true).catch(() => false);
     const lvl2 = await page.evaluate(async () => {
       const mod = await import('/src/logic.js');
       const lv = mod.createLevel(20261127, 1);
@@ -153,7 +173,9 @@ console.log('\n=== B. 关卡解锁链：通关第 1 关 → 第 2 关解锁 → 
     lvl2.timeLimit < lvl1.timeLimit || lvl2.targets > lvl1.targets || lvl2.walls > lvl1.walls
       ? ok('第 2 关确实比第 1 关难（时限更短 / 共鸣点更多 / 礁石更多）')
       : bad(`第 2 关不比第 1 关难（时限 ${lvl1.timeLimit}→${lvl2.timeLimit}、点 ${lvl1.targets}→${lvl2.targets}、礁石 ${lvl1.walls}→${lvl2.walls}）`);
-    Number(lvl2.hudTime) > 0 ? ok('切到第 2 关后 HUD 时限刷新了') : bad('切到第 2 关后 HUD 时限没刷新');
+    Number(lvl2.hudTime) > 0 && switched && Number(lvl2.hudTime) === expectedTime
+      ? ok(`切到第 2 关后 HUD 时限刷新了（${lvl2.hudTime}）`)
+      : bad(`切到第 2 关后 HUD 时限没刷新（期望 ${expectedTime}，实际 ${lvl2.hudTime}）`);
     lvl2.hudTargets === `${lvl2.targets}/${lvl2.targets}` || lvl2.hudTargets.includes('/')
       ? ok(`HUD 共鸣点计数对上了（${lvl2.hudTargets}）`)
       : bad(`HUD 共鸣点计数不对（${lvl2.hudTargets}）`);
@@ -223,23 +245,42 @@ console.log('\n=== B2. 通关最后一关后不再有「下一关」（游戏要
 console.log('\n=== B3. 失败后不能跳过未解锁的关卡 ===');
 {
   const page = await newPage();
+  // 先记住标题场景的标题，判负后要确认标题换掉了
+  await page.evaluate(() => {
+    window.__titleScreenTitle = document.getElementById('overlay-title').textContent.trim();
+  });
   await page.click('#start-btn');
   await page.waitForTimeout(300);
   // 不动波源，等时限走完（这一关 45 秒）
   // 注意：headless 用的是软件光栅化（swiftshader），这一页的帧率只有 ~4fps，
-  // 而表现层每帧最多推进 120ms（dt 上限）→ **游戏钟只有真实时间的 ~0.4 倍**。
+  // 而表现层每帧最多推进 120ms（dt 上限）→ **游戏钟只有真实时间的 ~0.4~0.5 倍**。
   // 45 秒的关卡在真实时间里要 100 多秒，所以这里必须给足超时。
+  //
+  // 判负**不能靠本地化文案**：判负标题其实是「波散了」（en: The wave died），
+  // 老脚本断言标题里有「失败」两个字 —— 那条断言永远不可能成立，
+  // 于是每次都要干等 4 分钟再报一条假阳性。改用结构信号：
+  //   - 遮罩重新出现（游戏进行中遮罩是隐藏的）
+  //   - 提示行为空 —— 胜利分支一定会写「第 n 关 · 用时 …」
+  //   - 标题与标题场景不同
   const lost = await page.waitForFunction(
-    () => document.getElementById('overlay') && !document.getElementById('overlay').hidden
-      && document.getElementById('overlay-title').textContent.includes('失败'),
+    () => {
+      const ov = document.getElementById('overlay');
+      if (!ov || ov.hidden) return false;
+      const hint = document.getElementById('overlay-hint').textContent.trim();
+      const title = document.getElementById('overlay-title').textContent.trim();
+      return hint === '' && title !== window.__titleScreenTitle;
+    },
     null,
-    { timeout: 240000 },
+    // 超时给足：45 秒的关卡在 headless 软渲染下游戏钟只有真实时间的 ~0.3~0.5 倍，
+    // 机器有负载时更慢 —— 之前 240s 太少，会把「机器慢」误判成「没判负」。
+    { timeout: 360000 },
   ).then(() => true).catch(() => false);
   lost ? ok('时限到了，判负') : bad('时限到了没有判负');
   if (lost) {
     const st = await page.evaluate(() => ({
       nextHidden: document.getElementById('next-btn').hidden,
       title: document.getElementById('overlay-title').textContent.trim(),
+      hint: document.getElementById('overlay-hint').textContent.trim(),
     }));
     console.log('   ', JSON.stringify(st));
     st.nextHidden
@@ -256,27 +297,61 @@ console.log('\n=== B3. 失败后不能跳过未解锁的关卡 ===');
 console.log('\n=== C. 超时判负：时限到点后界面要有反应 ===');
 {
   const page = await newPage();
-  // 开一关，读时限；把时间调快不易（时间由逻辑层推进），
-  // 这里改为验证「时限 HUD 有值」并且「倒计时会走」
+  // 标题场景里没有 game 对象（app.js: `if (!game) return`），倒计时只在进入关卡后走。
+  // 所以必须先点「开始」，否则读到的是一个静态的时限预览值。
   const t0 = await page.evaluate(() => document.getElementById('hud-time').textContent.trim());
-  await page.waitForTimeout(2500);
+  Number(t0) > 0 ? ok(`时限 HUD 有值（${t0}）`) : bad('时限 HUD 是空的');
+  await page.click('#start-btn');
+  // headless 软件光栅化只有 ~4fps、游戏钟约 0.4× 真实时间，
+  // HUD 用 Math.ceil 显示，所以至少要真的走掉 1 秒游戏时间才会跳数 → 轮询等待，别用固定 sleep。
+  const ticked = await page.waitForFunction(
+    (t) => Number(document.getElementById('hud-time').textContent.trim()) < Number(t),
+    t0,
+    { timeout: 60000 },
+  ).then(() => true).catch(() => false);
   const t1 = await page.evaluate(() => document.getElementById('hud-time').textContent.trim());
   console.log(`   剩余时间 ${t0} → ${t1}`);
-  Number(t0) > 0 ? ok(`时限 HUD 有值（${t0}）`) : bad('时限 HUD 是空的');
-  Number(t1) < Number(t0) ? ok('倒计时在走') : bad(`倒计时没走（${t0} → ${t1}）`);
+  ticked ? ok('倒计时在走') : bad(`倒计时没走（${t0} → ${t1}）`);
   await page.context().close();
 }
 
-console.log('\n=== D. 纪录 / 成就面板：事件后要刷新 ===');
+console.log('\n=== D. 纪录面板：空态与有记录态都要对 ===');
 {
+  // D1. 还没通关时：应该是空态（0 条记录 + 1 个占位元素）
   const page = await newPage();
-  const hasRecords = await page.evaluate(() => ({
-    records: document.querySelectorAll('#records > *').length,
+  const empty = await page.evaluate(() => ({
+    rows: document.querySelectorAll('#records .record-row').length,
+    placeholders: document.querySelectorAll('#records > p').length,
     text: document.getElementById('records').textContent.replace(/\s+/g, ' ').trim().slice(0, 80),
   }));
-  console.log('   纪录面板：', JSON.stringify(hasRecords));
-  hasRecords.records > 0 ? ok('纪录面板有内容') : bad('纪录面板是空的');
+  console.log('   空态：', JSON.stringify(empty));
+  empty.rows === 0 && empty.placeholders === 1
+    ? ok('还没通关时纪录面板是空态（0 条记录 + 1 个占位）')
+    : bad(`空态不对：${JSON.stringify(empty)}`);
   await page.context().close();
+
+  // D2. 预置一条通关记录：纪录行必须渲染出关卡名、用时、共鸣值。
+  //     这一条直接守住上一轮修掉的缺陷（文案表只有 levels 没有 level，
+  //     纪录行曾渲染成「undefined 10.2s 100%」）。
+  const page2 = await newPage({
+    unlocked: 1,
+    progress: { 0: { level: 0, bestTime: 12.3, bestResonance: 0.8 } },
+  });
+  const rec = await page2.evaluate(() => ({
+    rows: Array.from(document.querySelectorAll('#records .record-row')).map((r) => r.textContent.replace(/\s+/g, ' ').trim()),
+    html: document.getElementById('records').innerHTML,
+  }));
+  console.log('   有记录态：', JSON.stringify(rec.rows));
+  rec.rows.length === 1
+    ? ok('预置的通关记录渲染出了 1 条记录行')
+    : bad(`记录行数不对：${rec.rows.length}（应为 1）`);
+  !/undefined|NaN/.test(rec.html)
+    ? ok('记录行里没有 undefined / NaN')
+    : bad(`记录行渲染坏了：${rec.html}`);
+  /12\.3s/.test(rec.rows[0] || '') && /80%/.test(rec.rows[0] || '')
+    ? ok(`记录行里的用时与共鸣值正确（${rec.rows[0]}）`)
+    : bad(`记录行内容不对：${rec.rows[0]}`);
+  await page2.context().close();
 }
 
 console.log('\n=== E. 刷新后进度保留 ===');
@@ -351,3 +426,5 @@ await browser.close();
 server.close();
 console.log('\n=== 结论 ===');
 console.log(problems.length ? `发现 ${problems.length} 个问题：\n` + problems.map((p) => ' - ' + p).join('\n') : '过门禁后自查未发现问题');
+// 有问题就以非零退出：门禁要靠退出码判断，不能靠人读输出
+if (problems.length) process.exit(1);

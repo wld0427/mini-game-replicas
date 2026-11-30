@@ -99,12 +99,16 @@
 - `scripts/review.mjs` 静态代码审查必须 0 问题
 - `scripts/feature-trace.mjs` 追溯矩阵必须 0 缺口、0 孤儿
 - `scripts/static-sweep.mjs` 静态体检必须 0 问题（i18n 键 / DOM id 自洽）
+- `docs/audit/<slug>.postgate.audit.browser.mjs` **过门禁后自查**必须 0 问题。
+  这一步查的是机器闸门看不见的东西：事件路径有没有单独刷新该刷的面板
+  （成就解锁了列表却没变、纪录面板停在旧数据、切语言后卡面还停在旧语言……）。
+  2026-11-30 那一轮自查在 7 款里抓出 5 条真缺陷 —— 所以它由闸门强制，不靠自觉
 
 ### ④ 交付验收（gate-accept）
 
 交付前**全部**满足，缺一不可：
 
-1. `node scripts/gate.mjs` 通过（静态审查 + 设计校验 + 追溯矩阵 + 全量测试 + 静态体检）
+1. `node scripts/gate.mjs` 通过（静态审查 + 设计校验 + 追溯矩阵 + 全量测试 + 静态体检 + 过门禁后自查）
 2. 每个功能清单条目都有对应的**行为**断言（不是"函数存在"这种弱断言）
 3. 至少 1 条**浏览器端冒烟**覆盖核心玩法链路，不只是首屏渲染
 4. **视觉与交互打磨验收**：至少截 2 张图（桌面 + 移动）人工确认过，
@@ -162,4 +166,5 @@
 | `scripts/design-review.mjs` | ① ② 的结构与红线校验 |
 | `scripts/feature-trace.mjs` | 功能 ↔ 实现 ↔ 测试 三向追溯 |
 | `scripts/static-sweep.mjs` | 静态体检：i18n 键 / DOM id 的「静默失效」（自带坏样本自测） |
+| `docs/audit/<slug>.postgate.audit.browser.mjs` | 过门禁后的结构性空洞自查（浏览器实证，闸门强制） |
 | `scripts/gate.mjs` | 总门禁，一票否决 |
