@@ -132,6 +132,8 @@ element-forge 5 条上轮遗留），全部已修并补了回归用例。
 
 > 📌 **静态体检脚本**（新增，2026-11-30）：`node scripts/static-sweep.mjs`
 > （**已接进门禁 `gate.mjs` 当第 7 道闸门**；`--selftest` 可跑坏样本自测）
+> 门禁现在共 **7 道**：静态代码审查 / 立项评审 / 功能追溯矩阵 / 全量测试 /
+> **静态体检（i18n 键 / DOM id 自洽）** / 追踪表登记完整 / 已交付项目均达标。
 > 一次扫全仓 7 款的「静默失效」两类洞 —— 它们**不会让任何测试变红**，只让界面悄悄坏掉：
 > ① **i18n 键不存在** → 界面出现 "undefined"（本轮就抓到 2 条：tetra-cascade 的
 >    `reset_confirm`、townscript 的 `toast_buy`）；② **DOM id 对不上** → `el()` 返回 null
