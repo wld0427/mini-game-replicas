@@ -64,7 +64,7 @@ export function extractLangKeys(text) {
  * @returns {string[]}
  */
 export function scanGame(slug, src) {
-  const { appJs, i18nJs, html, dataJs } = src;
+  const { appJs, i18nJs, html, dataJs, auditJs } = src;
   const out = [];
   const langKeys = extractLangKeys(i18nJs);
 
@@ -143,6 +143,32 @@ export function scanGame(slug, src) {
     }
   }
 
+  /* ⑥ 过门禁后自查脚本引用的 DOM id 是否存在
+   * 自查脚本引用了游戏 HTML 里根本没有的 id 时，那条断言会**恒假**
+   * （读到的永远是 undefined / 0），而且不会报任何错 ——
+   * 2026-11-30 实测：ball-foundry 的「火球爆裂」断言读了 #stat-bursts，
+   * 而游戏 HTML 里没有这个 id（爆裂次数根本没渲染到界面上），
+   * 于是那条「爆裂路径可达」的验证等于从来没成立过。 */
+  if (auditJs) {
+    // 运行时可能由 JS 动态创建的 id 也要算「存在」
+    const dynIds = new Set([
+      ...appJs.matchAll(/\.id\s*=\s*['"]([^'"]+)['"]/g),
+      ...appJs.matchAll(/setAttribute\(\s*['"]id['"]\s*,\s*['"]([^'"]+)['"]\s*\)/g),
+    ].map((m) => m[1]));
+    const known = new Set([...htmlIds, ...dynIds]);
+    const auditIds = new Set();
+    for (const m of auditJs.matchAll(/getElementById\(\s*['"]([^'"]+)['"]\s*\)/g)) auditIds.add(m[1]);
+    for (const m of auditJs.matchAll(/(?:querySelectorAll|querySelector|click|waitForSelector|getAttribute)\(\s*['"]#([A-Za-z][\w-]*)/g)) auditIds.add(m[1]);
+    for (const m of auditJs.matchAll(/['"]#([A-Za-z][\w-]*)['"]/g)) {
+      // 排除颜色字面量（'#ff8a5c'）—— 那不是 id
+      if (!/^[0-9a-f]{3,8}$/i.test(m[1])) auditIds.add(m[1]);
+    }
+    const missingAudit = [...auditIds].filter((id) => !known.has(id));
+    if (missingAudit.length) {
+      out.push(`${slug}：过门禁后自查脚本引用了 index.html 里不存在的 id（断言会恒假）：${missingAudit.join(', ')}`);
+    }
+  }
+
   return out;
 }
 
@@ -163,7 +189,16 @@ async function scanGameFromDisk(slug) {
   } catch {
     /* 没有就跳过动态键检查 */
   }
-  return scanGame(slug, { appJs, i18nJs, html, dataJs });
+  let auditJs = '';
+  try {
+    auditJs = await readFile(
+      path.join(repoRoot, 'docs', 'audit', `${slug}.postgate.audit.browser.mjs`),
+      'utf8',
+    );
+  } catch {
+    /* 没有自查脚本就跳过这项检查（门禁另有「每款游戏都有自查脚本」那一关） */
+  }
+  return scanGame(slug, { appJs, i18nJs, html, dataJs, auditJs });
 }
 
 /* ── 命令行入口 ───────────────────────────────────────── */
@@ -207,9 +242,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`  坏样本②（DOM id 对不上）→ 抓到 ${r2.length} 条：${r2[0] || '（没抓到！）'}`);
     if (!r2.length) { console.log('  ✗ 自测失败：扫描器没抓到坏 id'); process.exit(2); }
 
+    // 坏样本③：自查脚本引用了游戏 HTML 里不存在的 id → 那条断言恒假
+    const badAudit = "const n = await page.evaluate(() => document.getElementById('stat-bursts').textContent);";
+    const r3 = scanGame('townscript', { appJs, i18nJs, html, dataJs: '', auditJs: badAudit });
+    console.log(`  坏样本③（自查脚本引用不存在的 id）→ 抓到 ${r3.length} 条：${r3[0] || '（没抓到！）'}`);
+    if (!r3.length) { console.log('  ✗ 自测失败：扫描器没抓到自查脚本里的坏 id'); process.exit(2); }
+
     const good = scanGame('townscript', { appJs, i18nJs, html, dataJs: '' });
     if (good.length) { console.log(`  ✗ 自测失败：真实文件报了 ${good.length} 条：${good[0]}`); process.exit(2); }
-    console.log('  ✓ 三项自测全部通过（抓得到坏样本、放过好样本）');
+    console.log('  ✓ 四项自测全部通过（抓得到坏样本、放过好样本）');
   }
 
   if (all.length) process.exit(1);
