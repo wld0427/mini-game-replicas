@@ -4,7 +4,7 @@
 export const STRINGS = {
   zh: {
     subtitle: '七袋随机 · 消行连击 · 方块图鉴',
-    reset: '重置进度',
+    reset: '重置进度', reset_confirm: '确定要清空全部进度吗？',
     score: '分数',
     level: '等级',
     lines: '行数',
@@ -47,7 +47,7 @@ export const STRINGS = {
   },
   en: {
     subtitle: 'Seven-bag random · line combos · piece codex',
-    reset: 'Reset',
+    reset: 'Reset', reset_confirm: 'Clear all progress?',
     score: 'Score',
     level: 'Level',
     lines: 'Lines',
@@ -90,7 +90,7 @@ export const STRINGS = {
   },
   ja: {
     subtitle: '7-bag ランダム · ラインコンボ · ピース図鑑',
-    reset: 'リセット',
+    reset: 'リセット', reset_confirm: '進捗をすべてリセットしますか？',
     score: 'スコア',
     level: 'レベル',
     lines: 'ライン',

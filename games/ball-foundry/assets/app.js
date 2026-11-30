@@ -55,7 +55,6 @@ const dom = {
   balls: el('balls'),
   particles: el('particles'),
   stageWrap: el('field'),
-  stageHint: el('stage-hint'),
   stageToast: el('stage-toast'),
   dropBtn: el('drop-btn'),
   autoBtn: el('auto-btn'),
