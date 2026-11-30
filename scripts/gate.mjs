@@ -9,6 +9,7 @@
  *   2. 立项/设计/计划评审 scripts/design-review.mjs
  *   3. 功能追溯矩阵      scripts/feature-trace.mjs
  *   4. 全量测试          scripts/run-tests.mjs
+ *   4b. 静态体检         scripts/static-sweep.mjs（i18n 键 / DOM id 自洽）
  *   5. 验收记录核对      docs/acceptance.md 覆盖全部功能 ID
  *   6. 追踪表一致性      games/ 下的项目必须在 TRACKER.md 登记；
  *                       标记为「已交付」的项目必须全部通过以上检查
@@ -76,6 +77,13 @@ async function main() {
   const tests = await run('run-tests.mjs');
   passed = check('全量测试', tests.code === 0) && passed;
   if (tests.code !== 0) console.log(tests.out.split('\n').slice(-25).map((l) => `      ${l}`).join('\n'));
+
+  // 4b. 静态体检：i18n 键与 DOM id 的「静默失效」
+  // 这两类洞不会让任何测试变红，只会让界面上出现 "undefined" 或某个数字悄悄不动，
+  // 所以必须单独设一道闸门（扫描器自带坏样本自测，证明自己抓得到东西）。
+  const sweep = await run('static-sweep.mjs');
+  passed = check('静态体检（i18n 键 / DOM id 自洽）', sweep.code === 0) && passed;
+  if (sweep.code !== 0) console.log(sweep.out.split('\n').slice(-20).map((l) => `      ${l}`).join('\n'));
 
   // 5 + 6. 追踪表一致性：games/ 必须在 TRACKER.md 登记；「已交付」必须过门禁
   let trackerText = '';

@@ -130,7 +130,8 @@ element-forge 5 条上轮遗留），全部已修并补了回归用例。
 > angler-almanac ✅ 已做（上一轮审计的修复逐条核实**全部真落地**；抓到 1 条 P2「抛竿后统计面板不刷新」并修掉，见 `docs/audit/angler-almanac.md` 的 D2 节）；
 > **还剩 1 款没做**：kanji-rush。
 
-> 📌 **静态体检脚本**（新增，2026-11-30）：`node docs/audit/repo-static-sweep.mjs`
+> 📌 **静态体检脚本**（新增，2026-11-30）：`node scripts/static-sweep.mjs`
+> （**已接进门禁 `gate.mjs` 当第 7 道闸门**；`--selftest` 可跑坏样本自测）
 > 一次扫全仓 7 款的「静默失效」两类洞 —— 它们**不会让任何测试变红**，只让界面悄悄坏掉：
 > ① **i18n 键不存在** → 界面出现 "undefined"（本轮就抓到 2 条：tetra-cascade 的
 >    `reset_confirm`、townscript 的 `toast_buy`）；② **DOM id 对不上** → `el()` 返回 null
