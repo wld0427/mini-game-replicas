@@ -105,6 +105,9 @@ element-forge 38/38、angler-almanac 45/45 全绿，但存在
 **阶段 A（存量 6 款）已于 2026-11-29 收官**：6 款全部走完四道门禁并交付 ——
 kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、ripple-song、ball-foundry
 共 7 款全部 `gate.mjs` 通过（ball-foundry 是最后一款）。
+2026-11-30 起又给这 7 款**全部补做了「过门禁后的结构性空洞自查」**，
+共抓出 5 条真缺陷（ball-foundry 1、ripple-song 4、angler-almanac 1、kanji-rush 1、
+element-forge 5 条上轮遗留），全部已修并补了回归用例。
 
 **ball-foundry 已完成**（2026-11-29）：四道门禁全绿，22 项 F-ID 四向追溯完整，50 条测试全绿，
 难度契约三档实测 **90 颗（轮转铺开）/ 20 颗（同列不规划）/ 0 颗（挂机零产出）**，
