@@ -360,3 +360,41 @@ test('F-003 重置进度清空卡面与日志', { skip: chromium ? false : 'play
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
   assert.deepEqual(consoleErrors, [], `控制台报错: ${consoleErrors.join(' | ')}`);
 });
+
+/**
+ * 切换语言后，**卡面要跟着换语言**。
+ *
+ * 早期版本 `renderAll()` 不重刷卡面（卡面只在抽奖时渲染），
+ * 于是切到 English 后卡面释义还停在中文（「太阳 / 日」而不是 "sun / day"）。
+ *
+ * @covers F-009
+ */
+test('切换语言后卡面释义跟着换语言', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#card');
+  await page.click('#pull-btn');
+  await page.waitForTimeout(500);
+
+  const zhMeaning = (await page.textContent('#card-meaning')).trim();
+  await page.click('.lang-btn[data-lang="en"]');
+  await page.waitForTimeout(300);
+  const enMeaning = (await page.textContent('#card-meaning')).trim();
+  const enTier = (await page.textContent('#card-tier')).trim();
+
+  assert.notEqual(enMeaning, zhMeaning, `切到英文后卡面释义应换（仍是「${zhMeaning}」）`);
+  assert.ok(enTier.length > 0 && enTier !== '—', `切到英文后卡面档位名应换（仍是「${enTier}」）`);
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});

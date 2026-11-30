@@ -60,6 +60,8 @@ const dom = {
 let state = deserializeState(readStorage());
 let lang = detectLang();
 let autoTimer = null;
+/** 最后一次抽卡的结果：切语言时用来重刷卡面文字。 */
+let lastResult = null;
 let toastTimer = null;
 let audioCtx = null;
 
@@ -160,7 +162,12 @@ function renderLegend() {
 }
 
 /** @feature F-015 稀有档演出：翻卡动画与光晕脉冲必须同时存在 */
-function renderCard(result) {
+/**
+ * 刷新卡面**文字**（档位名 / 汉字 / 读音 / 释义 / NEW 徽标）。
+ * 不含翻卡动画 —— 切语言只需要换文字，不该重播一次抽奖动画。
+ * @param {{kanji: object, tier: string, isNew: boolean}} result
+ */
+function renderCardText(result) {
   const s = getStrings(lang);
   const { kanji, tier, isNew } = result;
   dom.card.dataset.tier = tier;
@@ -171,11 +178,15 @@ function renderCard(result) {
 
   dom.cardBadge.hidden = !isNew;
   dom.cardBadge.textContent = s.new_badge;
+}
+
+function renderCard(result) {
+  renderCardText(result);
 
   dom.card.classList.remove('is-pulling', 'is-fever');
   void dom.card.offsetWidth; // 强制重排以重启动画
   dom.card.classList.add('is-pulling');
-  if (tier === 'ssr' || tier === 'ur') {
+  if (result.tier === 'ssr' || result.tier === 'ur') {
     dom.card.classList.add('is-fever');
   }
 }
@@ -313,6 +324,9 @@ function renderAll() {
   renderCollection();
   renderAchievements();
   renderLog();
+  // 卡面也要跟着换语言：早期版本切语言后卡面不重绘，
+  // 英文界面下释义还停在中文（「太阳 / 日」而不是 "sun / day"）。
+  if (lastResult) renderCardText(lastResult);
 }
 
 /* ── 交互 ─────────────────────────────────────────── */
@@ -333,6 +347,8 @@ function showToast(text) {
 function doPull() {
   const { state: next, result } = applyPull(state, KANJI);
   state = next;
+  // 记住最后一次结果：切语言时要把卡面重新用新语言写一遍
+  lastResult = result;
   renderCard(result);
   renderStats();
   renderCollection();
@@ -380,6 +396,8 @@ function resetAll() {
   state = createState();
   saveState();
   setAuto(false);
+  // 重置也要清掉「最后一次结果」，否则 renderAll() 会把旧卡面重新画回来
+  lastResult = null;
   dom.card.dataset.tier = 'none';
   dom.cardTier.textContent = '—';
   dom.cardGlyph.textContent = '?';
