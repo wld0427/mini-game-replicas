@@ -169,24 +169,51 @@ console.log('\n=== E. 成就：首次投球后「初次投球」要真的解锁�
 console.log('\n=== F. 火球爆裂：真实页面里要能炸出粒子 ===');
 {
   const page = await newPage();
-  let sawParticles = false;
-  // 每次换一个落点：火球要**砸到底部**才会炸（落在堆上不炸，是有意设计），
-  // 同一列连投的话火球全落在堆上，一次都炸不出来。
+  // 这段老写法有两个毛病，都会让「火球炸不出粒子」变成常态（而不是偶发）：
+  //
+  //  ① 火球是**随机摇**出来的（掉落池权重：橡皮 44 / 铁 26 / 黏 14 / 玻璃 9 / **火 5** /
+  //     磁 1.6 / 金 0.4）。「投 40 次然后看看有没有粒子」等于赌运气 ——
+  //     40 次不出火球有 13% 概率；并发时帧率更低，球落地更慢，更容易一颗都摇不到。
+  //     （2026-11-30 第 8 道闸门实测：并发下 40 次投放 0 次爆裂。）
+  //  ② **爆裂只在撞到罐底时判定**（src/logic.js:290-296）—— 落在球堆上不炸，是有意设计。
+  //     前面投的球把罐子垫高了，火球落在堆上 → 永远炸不开。
+  //
+  // 正确姿势：**每次投球前先把罐子清空**，让这颗球必然落到罐底；
+  // 一直投到图鉴里真的出现火球为止（观察点确定，不靠运气）。
+  const flameDropped = () => page.evaluate(() => Number(
+    document.querySelector('#codex [data-material="flame"]')?.dataset?.dropped || 0,
+  ));
+  const particleCount = () => page.evaluate(() => document.querySelectorAll('#particles circle').length);
   const box = await page.evaluate(() => {
     const r = document.getElementById('field-svg').getBoundingClientRect();
     return { w: r.width, h: r.height };
   });
-  for (let i = 0; i < 40 && !sawParticles; i += 1) {
-    const x = 20 + (i % 10) * ((box.w - 40) / 10);
-    await page.click('#field-svg', { position: { x, y: 60 } });
-    await page.waitForTimeout(90);
-    const n = await page.evaluate(() => document.querySelectorAll('#particles circle').length);
-    if (n > 0) sawParticles = true;
+
+  let flame = 0;
+  let sawParticles = false;
+  for (let i = 0; i < 60 && !sawParticles; i += 1) {
+    await page.click('#clear-btn'); // 清空罐子 → 这颗球必然落到罐底
+    await page.waitForTimeout(120);
+    await page.click('#field-svg', { position: { x: box.w / 2, y: 60 } });
+    await page.waitForTimeout(140);
+    const dropped = await flameDropped();
+    if (dropped > flame) {
+      flame = dropped;
+      // 这一颗是火球 → 等它落到罐底炸开
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        if (await particleCount() > 0) { sawParticles = true; break; }
+        await page.waitForTimeout(60);
+      }
+    }
   }
-  await page.waitForTimeout(600);
-  const bursts = await page.evaluate(() => Number(document.getElementById('stat-bursts')?.textContent || 0));
-  console.log(`   粒子出现过=${sawParticles}`);
-  sawParticles ? ok('火球在真实页面里炸出了粒子') : bad('40 次投放都没炸出粒子 —— 火球爆裂路径在页面上不可达');
+  console.log(`   火球计数=${flame}｜粒子出现过=${sawParticles}`);
+  flame > 0
+    ? ok(`真的摇出了火球（图鉴计数 ${flame}）`)
+    : bad('投了 60 次都没摇出火球 —— 掉落池或权重可能有问题');
+  sawParticles
+    ? ok('火球落到罐底炸出了粒子')
+    : bad('火球已经投出去了，但没看到爆裂粒子 —— 爆裂路径可能不可达');
   await page.context().close();
 }
 
