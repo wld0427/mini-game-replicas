@@ -12,7 +12,7 @@
 | # | 游戏 | 上游参考 | 玩法内核 | 目录 | 单元测试 | 冒烟测试 | 静态审查 | 四道门禁 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Kanji Rush | `kanjigacha.com`（ドパ漢字ガチャ） | 汉字扭蛋：频次定稀有度、越抽越快、保底、图鉴、成就 | `games/kanji-rush/` | ✅ 19/19 | ✅ 2/2 | ✅ | ✅ 已过 | https://fe84dtppzvcch.space.mcode.cn | 已交付 |
-| 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 46/46 | ✅ 9/9 | ✅ | ✅ 已过 | https://zr6vv3h2bn8e3.space.mcode.cn | 已交付 |
+| 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 47/47 | ✅ 10/10 | ✅ | ✅ 已过 | https://sp3dmwi2iirjr.space.mcode.cn | 已交付 |
 | 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 43/43 | ✅ 7/7 | ✅ | ✅ 已过 | https://3kvg1airu5chk.space.mcode.cn | 已交付 |
 | 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://jueu578et2o4k.space.mcode.cn | 已交付 |
 | 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 49/49 | ✅ 2/2 | ✅ | ✅ 已过 | https://vakp34u5tijgg.space.mcode.cn | 已交付 |
@@ -123,7 +123,14 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 > ball-foundry ✅ 已做（抓出 1 条 P1，见上一条）；
 > ripple-song ✅ 已做（**抓出 3 条 P1 + 1 条渲染 bug，全在关卡解锁链上**，见 `games/ripple-song/docs/acceptance.md`）；
 > townscript ✅ 已做（未发现问题，顺手补掉拆除路径漏刷成就面板的潜在隐患，见 `docs/audit/townscript.md` 的 D2 节）；
-> **还剩 3 款没做**：kanji-rush / element-forge / angler-almanac。
+> element-forge ✅ 已做（**挖出一件更值得记的事：上一轮审计列成「本轮必修」的 5 条，代码里一条都没动** —— 审计报告本身也要被验证，见 `docs/audit/element-forge.md` 的 D2 节）；
+> **还剩 2 款没做**：angler-almanac / kanji-rush。
+
+> ⚠️ **审计报告里的「本轮必修」清单本身也要被核实**（element-forge 实证）：
+> 上一轮审计把 B-4/B-5/B-6/B-7/B-8 明确列成「本轮必修」，TRACKER 也写了「已修 4 处结构性空洞」，
+> 但那 5 条**代码里一条都没动** —— 审计结论和实现脱节了。
+> 教训：**审计报告不能只当文档存档**，下一轮要逐条对照代码核实，
+> 确认「修好了」而不是只确认「报告里写了」。
 
 > ⚠️ ball-foundry 这次修复挖出的三个真物理缺陷，是这一类手写物理沙盒的通用坑，值得抄进后续新项目：
 > ① **「停没停」不能只看瞬时速度**：位置修正会不断把球推回原处，瞬时速度一直在抖，
@@ -145,7 +152,7 @@ kanji-rush、element-forge、angler-almanac、tetra-cascade、townscript、rippl
 | 游戏 | 公网地址 | 部署时间 |
 | --- | --- | --- |
 | Kanji Rush | https://g9b1erxsbe91s.space.mcode.cn | 2026-11-27（14 项缺陷修复后重新部署；前一版 https://fe84dtppzvcch.space.mcode.cn） |
-| Element Forge | https://zr6vv3h2bn8e3.space.mcode.cn | 2026-11-26（门禁修复 + 审计空洞修复后重新部署；前一版 https://glihx7ovioszc.space.mcode.cn，首版 https://h3insrj3ydjpe.space.mcode.cn） |
+| Element Forge | https://sp3dmwi2iirjr.space.mcode.cn | 2026-11-30（**补修上一轮审计列了却没动的 5 条**：配方手册只留 40 条 / README 层数路径与稀有度描述不实 / 孤儿词素 / 跳过链接不翻译；过门禁后自查未发现问题；前一版 https://zr6vv3h2bn8e3.space.mcode.cn，更早 https://glihx7ovioszc.space.mcode.cn） |
 | Angler's Almanac | https://sw066j4tihcyh.space.mcode.cn | 2026-11-25 |
 | Tetra Cascade | https://jueu578et2o4k.space.mcode.cn | 2026-11-29（四道门禁全绿 + 消行翻转 P0 修复 + 打磨后重新部署；前一版 https://lev4sx9p9ts9d.space.mcode.cn，旧地址 https://y9d2m3o4y6ve9.space.mcode.cn） |
 | Ball Foundry | https://vakp34u5tijgg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 过门禁后自查再修「成就列表不刷新」后重新部署；前一版 https://w926zl3ou2xcg.space.mcode.cn，更早 https://rhgu3kwxcpak6.space.mcode.cn） |
