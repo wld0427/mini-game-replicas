@@ -508,3 +508,50 @@ test('产物卡可点击继续熔炼，并显示链式提示', { skip: chromium 
 
   assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
 });
+
+/**
+ * 配方手册必须**渲染全部**条目。
+ * 早期版本只渲染最近 40 条（`entries.slice(-40)`），而 README 承诺
+ * 「每条熔炼成功的配方都会记下来」—— 存档里明明全记着，界面上却翻不到早先的。
+ *
+ * @covers F-010
+ */
+test('配方手册渲染全部条目，不只是最近 40 条', { skip: chromium ? false : 'playwright 不可用' }, async (t) => {
+  const { server, port } = await startServer(root);
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'zh-CN' });
+  const page = await context.newPage();
+
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+
+  // 预置 45 条配方（必须用 addInitScript：每个 context 的 localStorage 是隔离的，
+  // 页面加载后再写会被应用自己的存档覆盖）
+  const recipes = {};
+  for (let i = 0; i < 45; i += 1) recipes[`x${i}+y${i}`] = 'steam';
+  const state = {
+    version: 1,
+    collection: {},
+    recipes,
+    recipeOrder: {},
+    achievements: {},
+    stats: { fusions: 45, discoveries: 1, improvised: 0, dailyDraws: 0, maxGen: 1, tierCounts: { n: 0, r: 0, sr: 0, ssr: 0, ur: 0 } },
+    daily: { date: '', draws: 0, pity: 0, lastId: null },
+    startedAt: null,
+  };
+  await page.addInitScript(
+    ([k, v]) => window.localStorage.setItem(k, v),
+    ['element-forge-state-v1', JSON.stringify(state)],
+  );
+
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#collection');
+  const shown = await page.locator('#recipes .recipe-btn').count();
+  assert.equal(shown, 45, `配方手册应渲染全部 45 条，实际 ${shown} 条`);
+  assert.deepEqual(pageErrors, [], `页面抛出异常: ${pageErrors.join(' | ')}`);
+});

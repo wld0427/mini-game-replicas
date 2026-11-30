@@ -3,7 +3,7 @@
 export const STRINGS = {
   zh: {
     subtitle: '把两个元素放进熔炉，撞出新世界',
-    reset: '重置进度',
+    reset: '重置进度', skip_to_forge: '跳到熔炉',
     forge: '熔炉',
     slot_hint: '点击图鉴中的元素放入熔炉',
     slot_a: '原料 A',
@@ -47,7 +47,7 @@ export const STRINGS = {
   },
   en: {
     subtitle: 'Drop two elements into the forge and see what collides',
-    reset: 'Reset',
+    reset: 'Reset', skip_to_forge: 'Skip to forge',
     forge: 'Forge',
     slot_hint: 'Tap elements in the collection to load the forge',
     slot_a: 'Input A',
@@ -91,7 +91,7 @@ export const STRINGS = {
   },
   ja: {
     subtitle: '2つの要素を炉に入れて、未知とぶつかる',
-    reset: 'リセット',
+    reset: 'リセット', skip_to_forge: '炉へスキップ',
     forge: '炉',
     slot_hint: '図鑑の要素をタップして炉に入れる',
     slot_a: '素材 A',

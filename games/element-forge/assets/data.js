@@ -167,7 +167,6 @@ export const MORPH = {
   cloud: { mod: { zh: '云', en: 'Cloud', ja: '雲' }, core: { zh: '层', en: 'Cloud', ja: '雲' } },
   sky: { mod: { zh: '天', en: 'Sky', ja: '天' }, core: { zh: '空', en: 'Air', ja: '空' } },
   sea: { mod: { zh: '海', en: 'Sea', ja: '海' }, core: { zh: '洋', en: 'Ocean', ja: '洋' } },
-  mountain: { mod: { zh: '山', en: 'Mountain', ja: '山' }, core: { zh: '峰', en: 'Peak', ja: '峰' } },
   tree: { mod: { zh: '树', en: 'Tree', ja: '樹' }, core: { zh: '木', en: 'Wood', ja: '木' } },
   life: { mod: { zh: '生', en: 'Life', ja: '生' }, core: { zh: '命', en: 'Living', ja: '命' } },
   soul: { mod: { zh: '灵', en: 'Soul', ja: '霊' }, core: { zh: '魂', en: 'Soul', ja: '魂' } },

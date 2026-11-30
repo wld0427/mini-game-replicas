@@ -440,7 +440,11 @@ function renderRecipes() {
   dom.recipes.innerHTML = '';
   const entries = Object.entries(state.recipes);
   dom.recipesEmpty.hidden = entries.length > 0;
-  for (const [key, outId] of entries.slice(-40).reverse()) {
+  // 全量渲染：README 承诺「每条熔炼成功的配方都会记下来」，
+  // 早期版本只渲染最近 40 条 → 玩家翻不到早先的配方。
+  // 面板本身是可滚动的，这里一次性拼好再用 innerHTML 写入，避免逐条 append 的开销。
+  const frag = document.createDocumentFragment();
+  for (const [key, outId] of entries.reverse()) {
     const order = state.recipeOrder && state.recipeOrder[key];
     const parts = Array.isArray(order) ? order : key.split('+');
     const out = describeElement(outId, state, lang);
@@ -466,8 +470,9 @@ function renderRecipes() {
     result.textContent = out.name;
     btn.append(input, arrow, result);
     li.append(btn);
-    dom.recipes.append(li);
+    frag.append(li);
   }
+  dom.recipes.append(frag);
   void s;
 }
 
