@@ -10,6 +10,7 @@ import {
   MAX_STEPS_PER_FRAME,
   SOURCE_AMP,
   SOURCE_PERIOD,
+  STEADY_STEPS,
   STEP_MS,
   WAVE_C2,
   WAVE_DAMP,
@@ -25,9 +26,11 @@ import {
   moveSource,
   mulberry32,
   placeSource,
+  prewarmSteps,
   recordClear,
   resonanceScore,
   serializeProfile,
+  stepField,
   stepWave,
   tick,
   updateEnvelope,
@@ -329,6 +332,46 @@ test('档案：脏数据回退为初始档案', () => {
   assert.deepEqual(p.progress, {}, '非法关卡记录应被丢弃');
 });
 
+/* ── F-021：预热与演示步进 ────────────────────────────── */
+
+/**
+ * 预热推进的是**真正的波动方程**，不是画一张假图：
+ * 预热后场里有能量、步数对得上。
+ */
+/** @covers F-021 */
+test('F-021 预热：按步数推进真正的波动方程', () => {
+  const level = createLevel(31, 0);
+  const game = createGame(level);
+  const before = game.field.env.reduce((a, b) => a + b, 0);
+  const steps = prewarmSteps(game, STEADY_STEPS);
+  const after = game.field.env.reduce((a, b) => a + b, 0);
+  assert.equal(steps, STEADY_STEPS, '预热步数应与请求一致');
+  assert.equal(game.step, STEADY_STEPS, '步数计数器应同步推进');
+  assert.ok(after > before, '预热后场里应当有能量（包络不再全零）');
+  assert.ok(before === 0 || before < after, '预热只会增加能量，不会减少');
+});
+
+/**
+ * 预热只推进波场，**不计时、不判负** ——
+ * 首屏演示要一直活着，但不能像真对局那样走完时限自己弹出「波散了」。
+ */
+/** @covers F-021 */
+test('F-021 演示步进：只推进波场，不计时也不判负', () => {
+  const level = createLevel(31, 0);
+  const game = createGame(level);
+  const t0 = game.timeLeft;
+  const elapsed0 = game.elapsed;
+  let result = 'not-called';
+  for (let i = 0; i < 600; i += 1) {
+    result = stepField(game, STEP_MS);
+  }
+  assert.equal(game.timeLeft, t0, '演示步进不得消耗时限');
+  assert.equal(game.elapsed, elapsed0, '演示步进不得累计用时');
+  assert.equal(game.state, 'playing', '演示步进不得改变对局状态');
+  assert.equal(typeof result, 'number', '演示步进返回推进的步数');
+  assert.ok(game.step > 0, '演示步进应当推进波场');
+});
+
 /* ── 难度契约：三档路线走同一套规则代码 ────────────────── */
 
 /**
@@ -389,4 +432,71 @@ test('难度契约 · 挂机路线：不动波源必然失败且拿不到分数'
     game.lit.every((x) => x === false),
     '挂机时不应有任何共鸣点被点亮',
   );
+});
+
+/* ── 难度契约在「预热开局」下同样成立 ───────────────────── */
+
+/**
+ * 现在的开局是**预热到稳态**的（与关卡生成器取阈值时同一个稳态），
+ * 所以三档路线必须在这种开局下**重新验一遍** ——
+ * 预热只是把初始状态挪到了稳态，规则一行没改。
+ */
+
+/** @covers F-021 */
+test('难度契约 · 预热开局 · 参考路线：标准解依然能在时限内通关', () => {
+  const level = createLevel(31, 0);
+  const game = createGame(level);
+  prewarmSteps(game, STEADY_STEPS);
+  placeSource(game, level.solution.x, level.solution.y);
+  let won = false;
+  for (let i = 0; i < 60 * level.timeLimit && !won; i += 1) {
+    if (tick(game, STEP_MS) === 'won') won = true;
+  }
+  assert.ok(won, '预热开局下标准解应当能过关');
+  assert.equal(game.state, 'won');
+});
+
+/** @covers F-021 */
+test('难度契约 · 预热开局 · 挂机路线：不动波源依然判负且没有目标被点亮', () => {
+  const level = createLevel(41, 0);
+  const game = createGame(level);
+  prewarmSteps(game, STEADY_STEPS);
+  let result = null;
+  for (let i = 0; i < 60 * (level.timeLimit + 2) && !result; i += 1) {
+    result = tick(game, STEP_MS);
+  }
+  assert.equal(result, 'lost', '预热开局下挂机依然判负');
+  assert.equal(game.score, 0, '挂机不得分');
+  assert.ok(!game.lit.some(Boolean), '挂机时不应点亮任何共鸣点');
+});
+
+test('难度契约 · 预热开局 · 弱化路线：200 次随机走位依然一次都赢不了', () => {
+  const level = createLevel(37, 1);
+  const rng = mulberry32(hashString('weak-route'));
+  // 预热只算**一次**，然后把稳态场复制给每次试验 ——
+  // 否则 200 次试验各跑一遍 420 步积分，这个用例要 80 秒起步。
+  const warm = createGame(level);
+  prewarmSteps(warm, STEADY_STEPS);
+  const warmState = {
+    u: warm.field.u.slice(),
+    uPrev: warm.field.uPrev.slice(),
+    uNext: warm.field.uNext.slice(),
+    env: warm.field.env.slice(),
+    step: warm.step,
+  };
+  let wins = 0;
+  for (let trial = 0; trial < 200; trial += 1) {
+    const game = createGame(level);
+    game.field.u.set(warmState.u);
+    game.field.uPrev.set(warmState.uPrev);
+    game.field.uNext.set(warmState.uNext);
+    game.field.env.set(warmState.env);
+    game.step = warmState.step;
+    for (let i = 0; i < 60 * 4; i += 1) {
+      moveSource(game, Math.floor(rng() * 3) - 1, Math.floor(rng() * 3) - 1);
+      if (tick(game, STEP_MS) === 'won') break;
+    }
+    if (game.state === 'won') wins += 1;
+  }
+  assert.equal(wins, 0, `预热开局下 200 次随机走位不应通关（实际赢了 ${wins} 次）`);
 });

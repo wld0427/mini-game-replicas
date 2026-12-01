@@ -93,7 +93,17 @@ async function main() {
   // 4. 全量测试
   const tests = await run('run-tests.mjs');
   passed = check('全量测试', tests.code === 0) && passed;
-  if (tests.code !== 0) console.log(tests.out.split('\n').slice(-25).map((l) => `      ${l}`).join('\n'));
+  if (tests.code !== 0) {
+    // 失败时只打最后 25 行会把「哪个项目挂了、哪条用例挂了」截掉 ——
+    // 实测因此白跑了一轮定位。改成：**先把失败行单独拎出来**，再附上尾部输出。
+    const lines = tests.out.split('\n');
+    const failLines = lines.filter((l) => /✗ .*测试未通过|^not ok/.test(l));
+    if (failLines.length) {
+      console.log('      ── 失败的项目 / 用例 ──');
+      console.log(failLines.map((l) => `      ${l}`).join('\n'));
+    }
+    console.log(lines.slice(-40).map((l) => `      ${l}`).join('\n'));
+  }
 
   // 4b. 静态体检：i18n 键与 DOM id 的「静默失效」
   // 这两类洞不会让任何测试变红，只会让界面上出现 "undefined" 或某个数字悄悄不动，

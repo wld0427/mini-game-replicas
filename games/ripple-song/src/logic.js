@@ -34,6 +34,17 @@ export const SOURCE_AMP = 1;
 export const ENVELOPE_DECAY = 0.99;
 /** 定步长：1/60 秒。 */
 export const STEP_MS = 1000 / 60;
+
+/**
+ * 关卡取稳态包络用的步数（7 秒）。
+ *
+ * 共鸣点的阈值是从这个稳态上量出来的（`simulateEnvelope`），
+ * 所以**游戏本身也从同一个稳态起步** ——
+ * 首屏与开局都是满屏驻波，而不是「从源点慢慢荡开」，
+ * 而且初始状态与关卡设计所依据的状态**逐格一致**。
+ * @constant {number}
+ */
+export const STEADY_STEPS = 420;
 /** 单帧最多推进多少步（防止标签页切回来时一次补上几千步）。 */
 export const MAX_STEPS_PER_FRAME = 5;
 
@@ -276,7 +287,7 @@ function simulateEnvelope(obstacles, source) {
   const field = createField();
   field.obstacles.set(obstacles);
   const sources = [{ x: source.x, y: source.y }];
-  for (let t = 0; t < 420; t += 1) {
+  for (let t = 0; t < STEADY_STEPS; t += 1) {
     stepWave(field, sources, t);
     updateEnvelope(field);
   }
@@ -532,6 +543,66 @@ export function tick(game, dtMs) {
     return 'lost';
   }
   return null;
+}
+
+/**
+ * 只推进波场，**不计时、不判胜负** —— 首屏演示（attract）专用。
+ *
+ * 演示要一直活着，但不能像真对局那样走完时限自己判负；
+ * 它也不该碰任何玩家数据（不进档案、不结算）。
+ * @param {object} game
+ * @param {number} dtMs 经过的毫秒
+ * @returns {number} 本次推进的步数
+ */
+/** @feature F-021 首屏演示：驻波预热与常驻演示 */
+export function stepField(game, dtMs) {
+  if (!game) return 0;
+  game.acc += dtMs;
+  let steps = 0;
+  while (game.acc >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
+    game.acc -= STEP_MS;
+    steps += 1;
+    game.step += 1;
+    stepWave(game.field, game.sources, game.step);
+    updateEnvelope(game.field);
+  }
+  if (game.acc > STEP_MS * MAX_STEPS_PER_FRAME) game.acc = 0;
+  return steps;
+}
+
+/**
+ * 预热：把波场一次性推进 seconds 秒。
+ *
+ * 首屏要**第一帧就是铺满的驻波**，而不是等玩家开始后才从源点荡开 ——
+ * 那半张黑屏的首印象撑不起「惊艳」。
+ * 但这里**不是画一张假图**：跑的是真正的波动方程，
+ * 所以看到的每一道波都是算出来的，和关卡里用的是同一套规则。
+ * @param {object} game
+ * @param {number} seconds 预热多少秒（游戏内时间）
+ * @returns {number} 推进的步数
+ */
+/** @feature F-021 首屏演示：驻波预热与常驻演示 */
+export function prewarm(game, seconds) {
+  return prewarmSteps(game, Math.round((seconds * 1000) / STEP_MS));
+}
+
+/**
+ * 预热（按步数）：把波场一次性推进 steps 步。
+ * 与 `prewarm` 同一个积分路径，只是以步数计 —— 关卡稳态要精确对齐 420 步时用它。
+ * @param {object} game
+ * @param {number} steps
+ * @returns {number} 实际推进的步数
+ */
+/** @feature F-021 首屏演示：驻波预热与常驻演示 */
+export function prewarmSteps(game, steps) {
+  const n = Math.max(0, Math.floor(steps));
+  for (let i = 0; i < n; i += 1) {
+    game.step += 1;
+    stepWave(game.field, game.sources, game.step);
+    updateEnvelope(game.field);
+  }
+  game.acc = 0;
+  return n;
 }
 
 /* ── 档案 ───────────────────────────────────────────── */

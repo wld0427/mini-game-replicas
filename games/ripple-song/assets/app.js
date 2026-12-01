@@ -11,6 +11,7 @@ import { createAudioEngine } from './audio.js';
 import {
   GRID_H,
   GRID_W,
+  STEADY_STEPS,
   STEP_MS,
   checkLose,
   createGame,
@@ -19,9 +20,11 @@ import {
   deserializeProfile,
   evaluateTargets,
   moveSource,
+  prewarmSteps,
   recordClear,
   resonanceScore,
   serializeProfile,
+  stepField,
   tick,
 } from '../src/logic.js';
 
@@ -59,7 +62,7 @@ const STRINGS = {
     subtitle: '你不能点亮目标，你只能移动波',
     time_left: '剩余', resonance: '共鸣值', targets: '共鸣点',
     hint: '方向键 / 拖拽移动波源，让所有共鸣点同时亮起',
-    start: '开始', next_level: '下一关', again: '再来一次', all_clear: '全部关卡已通关 —— 你把整座岛都唱遍了',
+    start: '开始', next_level: '下一关', replay: '重玩本关', again: '再来一次', all_clear: '全部关卡已通关 —— 你把整座岛都唱遍了',
     how_to: '怎么玩',
     how_1: '共鸣点不可点击 —— 你没法直接点亮它。',
     how_2: '波源可以随便挪。波会绕过礁石来回叠加，形成驻波。',
@@ -79,7 +82,7 @@ const STRINGS = {
     subtitle: 'You cannot light the targets — you can only move the wave',
     time_left: 'Time', resonance: 'Resonance', targets: 'Targets',
     hint: 'Arrow keys / drag the source until every target lights at once',
-    start: 'Start', next_level: 'Next level', again: 'Play again', all_clear: 'All levels cleared — you sang the whole island',
+    start: 'Start', next_level: 'Next level', replay: 'Replay level', again: 'Play again', all_clear: 'All levels cleared — you sang the whole island',
     how_to: 'How to play',
     how_1: 'Targets cannot be clicked — you can never light them directly.',
     how_2: 'The source moves freely. Waves bounce off reefs and interfere.',
@@ -99,7 +102,7 @@ const STRINGS = {
     subtitle: '標的は直接消せない。波を動かすだけ',
     time_left: '残り', resonance: '共鳴', targets: '標的',
     hint: '方向キー / ドラッグで波源を動かし、全標的を同時に輝かせる',
-    start: 'スタート', next_level: '次の关卡', again: 'もう一度', all_clear: '全ステージクリア —— 島じゅうを歌った',
+    start: 'スタート', next_level: '次の关卡', replay: 'もう一度挑戦', again: 'もう一度', all_clear: '全ステージクリア —— 島じゅうを歌った',
     how_to: '遊び方',
     how_1: '標的はクリックできない —— 直接は消せない。',
     how_2: '波源は自由に動かせる。波は暗礁で反射して干渉する。',
@@ -311,6 +314,13 @@ function showToast(text) {
 function startLevel() {
   level = createLevel(20261127, levelIndex);
   game = createGame(level);
+  game.demo = false;   // 真对局：计时、判负、判胜都回来了
+  // 开局也从**稳态**起步（与关卡生成器取共鸣点阈值时用的步数一致）：
+  // ① 首屏与开局都是满屏驻波，中间不会「清零再荡开」；
+  // ② 开局状态与关卡设计所依据的状态逐格一致 ——
+  //    「站在起点时不能已经全亮」这条规则正是按这个稳态校验的。
+  // 预热在遮罩还盖着的时候做，玩家看不到那一下停顿。
+  prewarmSteps(game, STEADY_STEPS);
   dom.overlay.hidden = true;
   lastTs = 0;
   if (!rafId) rafId = requestAnimationFrame(frame);
@@ -324,7 +334,15 @@ function frame(ts) {
   lastTs = ts;
   if (!game) return;
 
-  const result = tick(game, dt);
+  // 演示模式（首屏 attract）：只推进波场，**不计时也不判负** ——
+  // 演示要是活的，但绝不能像真对局那样走完 45 秒时限自己弹出「波散了」。
+  let result = null;
+  if (game.demo) {
+    stepField(game, dt);
+    driftDemoSource(dt);
+  } else {
+    result = tick(game, dt);
+  }
   flash = Math.max(0, flash - dt / 700);
   particles.update(dt / 1000);
   renderer.render(game.field, { flash, time: ts / 1000 });
@@ -353,7 +371,12 @@ function frame(ts) {
       .replace('{r}', Math.round(game.resonance * 100));
     // 全部通关了就没有「下一关」，只能重玩
     const allClear = profile.unlocked > LEVEL_COUNT;
+    // 主按钮 = 主线动作（下一关 / 再来一次）；
+    // 幽灵按钮 = 次要动作（重玩本关）。
+    // **之前两者都写着「下一关」** —— 通关画面上并排出现两个一模一样的按钮，
+    // 玩家得愣一下才知道该点哪个。现在各司其职。
     dom.startBtn.textContent = canAdvance() ? s.next_level : s.again;
+    dom.nextBtn.textContent = s.replay;
     dom.nextBtn.hidden = !canAdvance();
     dom.overlay.hidden = false;
     showToast(s.toast_win);
@@ -409,8 +432,10 @@ dom.startBtn.addEventListener('click', () => {
 });
 
 dom.nextBtn.addEventListener('click', () => {
-  if (!canAdvance()) return; // 没解锁 / 已经是最后一关 → 不许跳
-  levelIndex += 1;
+  // 幽灵按钮是「重玩本关」：**回到当前这一关重来**，绝不推进关卡。
+  // （它以前是「下一关」，和主按钮撞名；现在各司其职，
+  //   「跳进没解锁的关卡」那条路也就从根上没了。）
+  if (!game || game.state !== 'won') return;
   startLevel();
 });
 
@@ -475,10 +500,51 @@ renderStatic();
 renderLevels();
 renderRecords();
 
+/** 首屏演示的预热步数 —— 与真实关卡、关卡生成器用的是同一个稳态。 */
+/** 演示里波源漂移的节奏（毫秒）与路径：让首屏是活的，并且看得见核心动作。 */
+const DEMO_DRIFT_INTERVAL = 620;
+const DEMO_DRIFT_PATH = [
+  [1, 0], [1, 0], [0, 1], [0, 1], [-1, 0], [-1, 0], [0, -1], [0, -1],
+];
+let demoDriftAcc = 0;
+let demoDriftStep = 0;
+
+/**
+ * 演示模式：波源缓慢绕场漂移。
+ * 首屏不只是「有波」，还得让人一眼看出**波源是可以挪的** ——
+ * 那是本作唯一的动作，也是全部玩法的来源。
+ * @param {number} dt 毫秒
+ */
+function driftDemoSource(dt) {
+  if (!game) return;
+  demoDriftAcc += dt;
+  if (demoDriftAcc < DEMO_DRIFT_INTERVAL) return;
+  demoDriftAcc = 0;
+  const [dx, dy] = DEMO_DRIFT_PATH[demoDriftStep % DEMO_DRIFT_PATH.length];
+  demoDriftStep += 1;
+  const src = game.sources[0];
+  const nx = src.x + dx;
+  const ny = src.y + dy;
+  // 不钻进礁石里，也不越界 —— 演示也不能看起来像出了 bug
+  const blocked = nx < 1 || ny < 1
+    || nx >= game.field.w - 1 || ny >= game.field.h - 1
+    || game.field.obstacles[ny * game.field.w + nx];
+  if (blocked) {
+    moveSource(game, -dx, -dy);
+    return;
+  }
+  moveSource(game, dx, dy);
+}
+
 // 首屏演示：把第 0 关摆出来，但处于未开始状态
 function showTitleScene() {
   level = createLevel(20261127, 0);
   game = createGame(level);
+  game.demo = true;
+  // **第一帧就是铺满的驻波**，不是等玩家开始后才从源点慢慢荡开 ——
+  // 首屏那半张黑屏撑不起「惊艳」。预热跑的是真正的波动方程，
+  // 所以看到的每一道波都是算出来的，和关卡里是同一套规则。
+  prewarmSteps(game, STEADY_STEPS);
   renderer.render(game.field, { flash: 0, time: 0 });
   renderMarkers(game);
   renderHud(game);

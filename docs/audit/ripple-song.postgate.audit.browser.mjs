@@ -117,13 +117,26 @@ console.log('\n=== B. 关卡解锁链：通关第 1 关 → 第 2 关解锁 → 
     const afterWin = await page.evaluate(() => ({
       title: document.getElementById('overlay-title').textContent.trim(),
       nextVisible: !document.getElementById('next-btn').hidden,
+      startText: document.getElementById('start-btn').textContent.trim(),
+      replayText: document.getElementById('next-btn').textContent.trim(),
       // 纪录行的 class 是 record-row，空态是一个 <p> 占位 —— 用结构判据，不靠中文文案
       rows: document.querySelectorAll('#records .record-row').length,
       placeholders: document.querySelectorAll('#records > p').length,
       records: document.getElementById('records').textContent.replace(/\s+/g, ' ').trim(),
     }));
     console.log('   过关后：', JSON.stringify(afterWin).slice(0, 220));
-    afterWin.nextVisible ? ok('过关后出现「下一关」按钮') : bad('过关后没有「下一关」按钮 —— 解锁链断了');
+    // 主按钮 = 主线动作（下一关），次要按钮 = 重玩本关。
+    // 两个按钮**文案不得相同** —— 之前它们都写着「下一关」，
+    // 通关画面上并排两个一模一样的按钮，玩家不知道该点哪个。
+    /下一关|Next level|次の关卡/.test(afterWin.startText)
+      ? ok(`过关后主按钮是「${afterWin.startText}」`)
+      : bad(`过关后主按钮是「${afterWin.startText}」，不是「下一关」`);
+    afterWin.nextVisible && /重玩本关|Replay level|もう一度挑戦/.test(afterWin.replayText)
+      ? ok(`次要按钮是「${afterWin.replayText}」`)
+      : bad(`次要按钮不对：可见=${afterWin.nextVisible}，文案「${afterWin.replayText}」`);
+    afterWin.startText !== afterWin.replayText
+      ? ok('主按钮与次要按钮文案不同')
+      : bad(`主按钮与次要按钮文案相同：「${afterWin.startText}」`);
     afterWin.rows >= 1 && afterWin.placeholders === 0
       ? ok(`过关后纪录面板刷新了（${afterWin.rows} 条记录：${afterWin.records.slice(0, 40)}…）`)
       : bad(`过关后纪录面板没刷新（记录行 ${afterWin.rows} 条 / 占位 ${afterWin.placeholders} 个）：「${afterWin.records}」`);
@@ -133,8 +146,9 @@ console.log('\n=== B. 关卡解锁链：通关第 1 关 → 第 2 关解锁 → 
       ? ok(`通关后第 2 关解锁了（${JSON.stringify(ls2[1])}）`)
       : bad(`通关后第 2 关仍然是锁的：${JSON.stringify(ls2[1])}`);
 
-    // 点「下一关」→ 切到第 2 关，且第 2 关要比第 1 关难
-    await page.click('#next-btn');
+    // 点「下一关」→ 切到第 2 关，且第 2 关要比第 1 关难。
+    // 注意：现在**主按钮**才是「下一关」；次要按钮是「重玩本关」（点了会重玩本关）。
+    await page.click('#start-btn');
     // HUD 是在 rAF 帧里刷的，而 headless 软渲染只有 ~4fps：实测点击后 600ms 读到的
     // 还是第 1 关的旧值 45，约 1.5s 后才变成 55。
     // 所以这里必须轮询等 HUD 真的切过去 —— 而且要**等值**，不能只断言 > 0
@@ -279,13 +293,19 @@ console.log('\n=== B3. 失败后不能跳过未解锁的关卡 ===');
   if (lost) {
     const st = await page.evaluate(() => ({
       nextHidden: document.getElementById('next-btn').hidden,
+      startText: document.getElementById('start-btn').textContent.trim(),
       title: document.getElementById('overlay-title').textContent.trim(),
       hint: document.getElementById('overlay-hint').textContent.trim(),
     }));
     console.log('   ', JSON.stringify(st));
+    // 失败后**不能有任何推进下一关的入口**：主按钮不是「下一关」，次要按钮也不出现。
+    // （次要按钮现在是「重玩本关」，它只会重玩本关，本来也跳不了关。）
+    !/下一关|Next level|次の关卡/.test(st.startText)
+      ? ok(`失败后主按钮是「${st.startText}」，不是「下一关」—— 跳不过没解锁的关卡`)
+      : bad(`失败后主按钮是「${st.startText}」——玩家能跳进没解锁的关卡`);
     st.nextHidden
-      ? ok('失败后没有「下一关」按钮 —— 不能跳过没解锁的关卡')
-      : bad('失败后还挂着「下一关」——玩家能跳进没解锁的关卡');
+      ? ok('失败后没有次要按钮')
+      : bad('失败后还挂着次要按钮');
     const ls = await levels(page);
     ls[1] && ls[1].locked
       ? ok('失败后第 2 关仍然是锁着的')
