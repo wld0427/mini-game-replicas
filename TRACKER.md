@@ -1,23 +1,60 @@
 # 复刻进度追踪
 
 > 本文件由定时任务自动维护。每轮任务结束后必须更新对应条目。
-> 状态取值：`待办` / `开发中` / `待验收` / `已交付`
+> 状态取值：`待办` / `开发中` / `待验收` / `已交付` / `已交付（已冻结）`
 >
 > **2026-11-26 起实行四道强制门禁**（流程见 `docs/process/README.md`）：
 > 立项评审 → 设计文档+开发计划 → 实现与代码审查 → 交付验收。
 > **当前游戏没过 `node scripts/gate.mjs`，绝不允许开始下一款。**
+>
+---
+
+## ⚠️ 2026-12-02 方向变更（最高优先级，覆盖本文其余部分）
+
+**决定：停止维护已交付的 7 款游戏，重新走立项流程。**
+详见 `docs/process/方向变更-2026-12-02.md`。
+
+| 项 | 变更 |
+| --- | --- |
+| 存量 7 款 | **冻结** —— 不修、不部署、不回滚。仅作为闸门工具箱与审美对照组 |
+| 新游戏来源 | 277 款商业验证玩法池 **+ 154 条开源游戏审计池**（`bobeff/open-source-games`） |
+| 技术路线 | **WebGPU / WebGL2 / WGSL / Compute / SDF** 为默认（美术基线 L2/L3 双路径） |
+| 美术标准 | **`docs/process/美术表现力基线.md`** —— 截图 7 维评分 < 25/35 一律不算做完 |
+| 门禁 | 由 8 道增至 **9 道**，新增 `scripts/art-review.mjs`（美术表现力闸门） |
+
+原「阶段 A：只修存量」策略作废。原定时任务 `467915934446272` 已于 2026-12-02 暂停
+（它的 prompt 会持续打磨 ripple-song，与本变更冲突）。
+
+---
 
 ## 项目清单
 
 | # | 游戏 | 上游参考 | 玩法内核 | 目录 | 单元测试 | 冒烟测试 | 静态审查 | 四道门禁 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Kanji Rush | `kanjigacha.com`（ドパ漢字ガチャ） | 汉字扭蛋：频次定稀有度、越抽越快、保底、图鉴、成就 | `games/kanji-rush/` | ✅ 19/19 | ✅ 2/2 | ✅ | ✅ 已过 | https://fe84dtppzvcch.space.mcode.cn | 已交付 |
-| 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 47/47 | ✅ 10/10 | ✅ | ✅ 已过 | https://sp3dmwi2iirjr.space.mcode.cn | 已交付 |
-| 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 44/44 | ✅ 8/8 | ✅ | ✅ 已过 | https://9of76jadfwjo2.space.mcode.cn | 已交付 |
-| 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://64y65fo9k87yo.space.mcode.cn | 已交付 |
-| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 49/49 | ✅ 2/2 | ✅ | ✅ 已过 | https://vakp34u5tijgg.space.mcode.cn | 已交付 |
-| 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://2isrtuqlgb8pb.space.mcode.cn | 已交付 |
-| 7 | Ripple Song 涟歌 | 波场物理解谜（新立项） | 你不能点亮目标，你只能移动波：160×90 波动方程场 + 相干波源 + 礁石吸收 + 驻波干涉 + 共鸣点阈值点亮 + **首屏驻波演示 + 稳态开局** | `games/ripple-song/` | ✅ 36/36 | ✅ 7/7 | ✅ | ✅ 已过 | https://12a3ejt6reerc.space.mcode.cn | 已交付 |
+| 1 | Kanji Rush | `kanjigacha.com`（ドパ漢字ガチャ） | 汉字扭蛋：频次定稀有度、越抽越快、保底、图鉴、成就 | `games/kanji-rush/` | ✅ 19/19 | ✅ 2/2 | ✅ | ✅ 已过 | https://fe84dtppzvcch.space.mcode.cn | 已交付（已冻结） |
+| 2 | Element Forge 元素熔炉 | Infinite Craft 式元素合成 | 两两熔炼：106 词条合成表 + 中文构词法原创合成 + 确定性结果 + 稀有度分层 + 图鉴 + 每日灵感保底（跨日累计） | `games/element-forge/` | ✅ 47/47 | ✅ 10/10 | ✅ | ✅ 已过 | https://sp3dmwi2iirjr.space.mcode.cn | 已交付（已冻结） |
+| 3 | Angler's Almanac 渔汛录 | 休闲钓鱼 / 图鉴收集类 | 抛竿 → 咬钩窗口 → 起竿 → 遛鱼收放线：44 鱼种图鉴 + 5 档稀有度 + 水层解锁 + 4 件装备 + 保底 | `games/angler-almanac/` | ✅ 44/44 | ✅ 8/8 | ✅ | ✅ 已过 | https://9of76jadfwjo2.space.mcode.cn | 已交付（已冻结） |
+| 4 | Tetra Cascade 无尽方块 | 经典下落消行类 | 7-bag 随机 + 自研旋转踢墙 + 幽灵块 + 暂存 + 消行连击 + 等级加速 + 7 种方块图鉴（21 条里程碑）+ 今日挑战 | `games/tetra-cascade/` | ✅ 56/56 | ✅ 6/6 | ✅ | ✅ 已过 | https://64y65fo9k87yo.space.mcode.cn | 已交付（已冻结） |
+| 5 | Ball Foundry 落球坊 | 物理弹球 / 增量经营类 | 确定性物理沙盒：定步长模拟 + 7 种材质手感 + 堆叠结算 + 4 项工坊升级 + 材质图鉴（21 条里程碑）+ 保底 | `games/ball-foundry/` | ✅ 49/49 | ✅ 2/2 | ✅ | ✅ 已过 | https://vakp34u5tijgg.space.mcode.cn | 已交付（已冻结） |
+| 6 | Townscript 城痕 | Townscaper 式程序化城镇 | 上下文生成城镇沙盒：值噪声地形 + 地脉扩张 + 起楼叠层 + 10 种地标约束 + 每日岛屿 + 城镇代码分享 + 图鉴里程碑 | `games/townscript/` | ✅ 42/42 | ✅ 6/6 | ✅ | ✅ 已过 | https://2isrtuqlgb8pb.space.mcode.cn | 已交付（已冻结） |
+| 7 | Ripple Song 涟歌 | 波场物理解谜（新立项） | 你不能点亮目标，你只能移动波：160×90 波动方程场 + 相干波源 + 礁石吸收 + 驻波干涉 + 共鸣点阈值点亮 + **首屏驻波演示 + 稳态开局** | `games/ripple-song/` | ✅ 36/36 | ✅ 7/7 | ✅ | ✅ 已过 | https://12a3ejt6reerc.space.mcode.cn | 已交付（已冻结） |
+
+## 阶段 B：重启立项（2026-12-02 起，当前唯一进行中的阶段）
+
+| # | 游戏 | 参考 slug | 玩法内核 | 目录 | 立项 | 设计 | 计划 | 部署 URL | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | — | **待实现** |
+
+> 三份文档已通过 `node scripts/design-review.mjs games/starlight-bastion`（EXIT=0）。
+> **尚未写任何代码** —— 按流程，先过设计评审再开工。
+>
+> **技术路线**：L3 WebGPU 主路径 + L2 WebGL2 回退，共用同一份 `src/logic.js` 状态。
+> **核心机制**：Signature Twist「堡垒不是建造出来的，是生长出来的」；
+> Peak Moment「晶核共振」（枝干成环 → 形态跃迁 → 清场）。
+>
+> **候选来源与筛选**：`scripts/candidate-screen.mjs`（规则全在代码里，可 diff 可复核）
+> 对 431 条候选量化排序 → `docs/research/candidate-screen.tsv`；
+> 决赛三选一对比见 `docs/research/candidate-shortlist.md`。
 
 ## 进度快照（2026-11-27）
 
@@ -323,6 +360,11 @@ element-forge 5 条上轮遗留），全部已修并补了回归用例。
 > 277 款**已商业验证**的玩法机制（中文标题 / 描述 / 体裁 / 朝向 / 操控说明 / 变现标签）。
 > 候选池从"随机搜网"改为"查表"。调研报告见 `docs/research/opengame.md`。
 
+> **选品来源再升级（2026-12-02）**：并入**开源游戏审计池** 154 条
+> （`bobeff/open-source-games` 清单的逐条健康度审计：许可 / 语言 / 维护状态 / star）。
+> 筛选改为**可复核脚本**：`scripts/candidate-screen.mjs` → `docs/research/candidate-screen.tsv`。
+> 筛选维度已按新方向改为：美术上限 / 前沿契合 / 可测性 / 闭环完整 / 可行性 / 差异化。
+
 | 候选 | 上游 | 玩法内核 | 备注 |
 | --- | --- | --- | --- |
 | 元素周期表配对 | 常见记忆游戏 | 元素符号配对翻牌 | 简单，但可加入倒计时 |
@@ -387,12 +429,13 @@ element-forge 5 条上轮遗留），全部已修并补了回归用例。
   并把技能要求的「同一事件 30ms 内触发两次 → 时间倍率必须回到 1.0」写成了单测；
   按 `performance-optimization` 把满罐物理的耗时写成了性能预算断言。
 
-## 每轮执行清单
+## 每轮执行清单（2026-12-02 起）
 
 1. 读取本文件，确认上一轮是否收尾；若有 `开发中` 条目，**接着做**而不是开新坑
-2. **阶段 A 已收官**（2026-11-29）：存量 6 款全部过完四道门禁并交付。
-   接下来按用户对 tetra-cascade 核心重设计的答复决定下一轮做什么。
-3. 选候选：优先查 `docs/research/opengame-catalog.tsv`（277 款已验证玩法机制）
+2. **存量 7 款已冻结** —— 除非用户点名要求，否则不投入任何一轮。
+   当前唯一进行中的阶段是 **阶段 B**（新立项）。
+3. 选候选：优先查 `docs/research/candidate-screen.tsv`（431 条，已按美术上限/前沿契合/
+   可测性/闭环/可行性/差异化量化排序）；命中信号列可复核每一条加分来自哪条规则
 4. **先做立项评审**（`docs/proposal.md`）：核心循环引擎 / 独特钩子（Signature Twist + Peak Moment）/
    参考调研，三节缺一不可，`node scripts/design-review.mjs` 必须过
 5. 再做功能设计文档（`docs/design.md`，含 **16 项左右的功能清单 + 难度契约**）与开发计划（`docs/plan.md`）

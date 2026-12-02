@@ -1,0 +1,432 @@
+来源	slug	标题	genre	style	orientation	美术上限	前沿契合	可测性	闭环完整	可行性	差异化	总分	命中信号	与已有重复	描述
+opengame-catalog	pinball-bricks-2999	数字弹球大闯关	casual	minimal	portrait	4	5	5	5	4	5	28	光 | 光	-	超耐玩 2999 关经典物理弹球消砖块：一指拉线找准黄金反弹死角，几十颗弹球连环撞击清光满屏数字砖块超解压！
+open-source-games	amilich/isometric-city	IsoCity	City-Building games	TypeScript	-	1	1	1	1	19	5	28	许可=MIT 语言=TypeScript 状态=正常	-	City-Building games / MIT / ★2359
+open-source-games	jonof/jfduke3d	JFDuke3D	First-Person games	C	-	5	5	1	1	11	5	28	许可= 语言=C 状态=正常	-	First-Person games /  / ★144
+opengame-catalog	billiards-3d-pro	3D 台球精英	casual	3d	landscape	5	5	5	5	2	5	27	3d | 3d	-	真实物理碰撞 3D 桌球竞技：清晰辅助瞄准线 + 丝滑蓄力推杆手感，精准走位连杆清台体验一杆进洞快感！
+opengame-catalog	thumb-pinball-pop	拇指弹球	casual	minimal	portrait	3	5	5	5	4	5	27	弹射,物理 | 星	-	单手畅玩物理弹射拇指弹球：一根大拇指拉线发射弹球，精准弹射几何障碍收割星星轻松闯关！
+open-source-games	masylum/whatajong	Whatajong	Puzzle games	TypeScript	-	1	1	1	1	18	5	27	许可=MIT 语言=TypeScript 状态=正常	-	Puzzle games / MIT / ★19
+opengame-catalog	bug-catcher-3d	抓虫子 3D	casual	3d	portrait	5	5	5	4	2	5	26	3d | 3d	-	魔性手速解压抓虫子 3D：眼疾手快精准捕捉满屏乱窜的搞笑小虫子，连击加分超上头，专治手残！
+opengame-catalog	drift-king-rush	全民漂移	racing	3d	portrait	5	5	5	4	2	5	26	3d | 3d	-	魔性一指挂钩甩尾漂移赛车：入弯长按贴弯极限漂移、出弯松手全速冲刺，升级爱车刷爆赛道连击纪录！
+opengame-catalog	hero-guard-td	英雄守卫战	shooter	3d	portrait	5	5	4	5	2	5	26	3d | 3d,波	-	高燃中世纪城门塔防守卫：指挥英勇骑士与箭塔军团正面迎敌，每波三选一狂叠肉鸽大招守住最后防线！
+opengame-catalog	rope-untangle-3d	3D 绳子解谜	casual	3d	portrait	5	5	4	5	2	5	26	3d | 3d	-	拟真物理 3D 拆绳挑战：把交错缠绕在木板铜柱上的彩色编织绳逐一挪位解开，丝滑拉直全盘清空。
+opengame-catalog	starlight-bastion	星辉堡垒	shooter	voxel	landscape	4	5	5	5	2	5	26	光 | 波,光,星	-	守护发光的晶核，击退五波体素敌人。边移动边瞄准射击，每波结束后选择升级，让这座小小的堡垒继续闪耀。
+open-source-games	ViridianGames/U7Revisited	Ultima VII: Revisited	Role-Playing games	Lua	-	1	1	1	1	17	5	26	许可=BSD-2-Clause 语言=Lua 状态=正常	-	Role-Playing games / BSD-2-Clause / ★539
+open-source-games	ekiefl/pooltool	Pooltool	Sport games	Python	-	1	1	1	1	17	5	26	许可=Apache-2.0 语言=Python 状态=正常	-	Sport games / Apache-2.0 / ★440
+open-source-games	pshenok/server-survival	Server Survival	Tower Defence games	JavaScript	-	1	1	1	1	17	5	26	许可=MIT 语言=JavaScript 状态=正常	-	Tower Defence games / MIT / ★6528
+opengame-catalog	ace-archer-3d	王牌射手	shooter	3d	portrait	5	5	4	4	2	5	25	3d | 3d	-	经典弓箭传说式肉鸽走位射击：单手拖动灵巧躲弹幕，停步瞬间自动连发散射神箭，叠加超爽词条一路清图打 Boss！
+opengame-catalog	archero-bow-legend	弓箭手传说	shooter	anime	portrait	3	4	5	5	3	5	25	弹射, Boss,boss | 弹射	-	现象级动作肉鸽鼻祖弓箭手传说：移动走位躲弹幕、停步自动连射箭雨，叠加弹射多重箭一路通关打爆 Boss！
+opengame-catalog	ball-laser-bounce	球球与激光	casual	minimal	portrait	5	5	5	1	4	5	25	霓虹 | 光	-	炫酷霓虹物理弹球激光消砖块：找准刁钻反弹角度发射满屏弹球，触发激光连环扫射一口气清屏超解压！
+opengame-catalog	breakout-fire	激战突围	shooter	3d	portrait	5	5	4	4	2	5	25	3d | 3d,火	-	3D 都市小队突围射击跑酷：左右滑屏穿越增益门扩充火力小队、升级武器，横扫沿途敌军与关底 Boss。
+opengame-catalog	color-jump-arcade	色彩跳跃挑战	platformer	minimal	portrait	3	4	5	5	4	4	25	旋转 | 旋	tetra-cascade	全球亿级极简神作色彩跳跃 Color Switch：轻点跳跃只穿同色旋转色环，节奏精准魔性到停不下来！
+opengame-catalog	comet-guard	彗星守卫	shooter	minimal	landscape	5	5	1	5	4	5	25	星空 | 波,光,星	-	守护星空中发光的轨道空间站。驾驶拦截机击碎熔岩彗星，撑过一波比一波猛的攻势。
+opengame-catalog	fire-water-duo	红蓝最强搭档	platformer	anime	landscape	3	5	4	5	3	5	25	角色,机关 | 火	-	童年封神双人解谜红蓝最强搭档：灵活切换冰火双角色互踩机关、避开相克池水收集宝石，默契配合闯关！
+opengame-catalog	jump-jump-3d	跳一跳 3D	platformer	3d	portrait	5	5	5	4	2	4	25	3d | 3d	tetra-cascade	国民经典一指蓄力跳跃：长按蓄力、松手精准飞跃落到下一个方块中心，连续正中靶心狂飙翻倍连击高分！
+opengame-catalog	space-pinball-neon	霓虹太空弹球	casual	minimal	portrait	5	5	5	1	4	5	25	霓虹 | 光,星,太空,能量	-	炫酷霓虹街机太空弹球：弹射能量光球撞击星际保险杠与加分轨道，左右拨板极限救球刷爆高分榜！
+opengame-catalog	stack-the-moon	叠叠月	casual	minimal	landscape	5	5	5	1	4	5	25	星空 | 光,星	-	在云上一块一块叠起月光天文台，时机准就完美落位。连续完美落位能修复塔身，一路叠进星空。
+opengame-catalog	village-defense	村庄保卫战	shooter	anime	portrait	4	4	4	5	3	5	25	潮 | 流	-	轻肉鸽策略塔防：开局免费抽装备宝箱强化战力，排兵布阵并挑选局内技能流派，守卫村庄抵御怪物狂潮。
+open-source-games	dalerank/Akhenaten	Akhenaten	City-Building games	JavaScript	-	1	1	1	1	16	5	25	许可=AGPL-3.0 语言=JavaScript 状态=正常	-	City-Building games / AGPL-3.0 / ★541
+open-source-games	id-Software/wolf3d	Wolfenstein 3D	First-Person games	-	-	5	5	1	1	8	5	25	许可= 语言= 状态=僵尸(24月+无提交)	-	First-Person games /  / ★2577
+opengame-catalog	big-hero-squad	超能英雄战队	shooter	anime	landscape	5	5	1	5	3	5	24	光束 | 光,能量	-	科幻热血动作超能英雄战队：集结高科技超能战士联手释放能量光束，粉碎机械军团入侵守护未来都市！
+opengame-catalog	bottle-fill-puzzle	烧脑挑战装满瓶子	casual	minimal	portrait	5	4	1	5	4	5	24	玻璃 | 物理	-	抖音魔性物理装瓶收纳挑战：看准水果尺寸和物理弹跳落点逐一投入玻璃瓶，完美塞满不溢出才算真高手！
+opengame-catalog	candy-match	糖果消消乐	casual	anime	portrait	5	5	3	5	3	3	24	特效 | 光	element-forge,tetra-cascade	沿着碧海阳光热带岛屿地图一路闯关，滑动消除缤纷糖果，合成条纹糖与彩虹炸弹引爆全屏特效。
+opengame-catalog	farm-match-harvest	农场消消消	casual	anime	portrait	5	5	5	1	3	5	24	特效 | 场	-	清新田园风三消农场消消消：滑动交换饱满果蔬触发丰收连锁爆破，解锁特效道具完成每日农场订单！
+opengame-catalog	queen-run-3d	奔跑吧美少女 3D	platformer	3d	portrait	5	5	5	2	2	5	24	3d | 3d,场,火	-	抖音超火 3D 变装跑酷美少女：在缤纷赛道收集时尚穿搭与闪耀配饰、躲避障碍陷阱，惊艳亮相终点 T 台拿下全场最高分！
+opengame-catalog	save-the-dog	画线救狗	casual	anime	portrait	3	5	4	4	3	5	24	物理 | 火	-	全球爆火创意物理画线解谜：一笔画出一道坚固防线护住呆萌狗狗，在蜂巢狂蜂猛烈撞击下撑满倒计时即可过关。
+opengame-catalog	sky-runner	霓虹天际跑者	racing	3d	portrait	5	5	5	2	2	5	24	3d,霓虹 | 3d	-	左右拖动换道，躲避障碍、收集金币和加速道具，撞三次结束。
+opengame-catalog	unbolt-screw-51	拆螺丝 51 关	casual	minimal	portrait	4	5	1	5	4	5	24	光 | 光	-	经典烧脑物理拆解拆螺丝 51 关：精挑细选 51 个层层递进的拧螺丝挑战，步步为营拆光铁板越玩越停不下来！
+opengame-catalog	zuma-marble-blast	经典祖玛	casual	anime	landscape	3	4	5	5	3	4	24	旋转 | 旋	tetra-cascade	国民回忆杀神作经典祖玛：旋转神庙石像发射彩色弹珠，精准打入滚珠长龙触发连锁三消爆破，在进洞前全清通关！
+open-source-games	zeldaret/tp	The Legend of Zelda: Twilight Princess	Adventure games	C++	-	1	1	1	1	15	5	24	许可=CC0-1.0 语言=C++ 状态=正常	-	Adventure games / CC0-1.0 / ★2155
+open-source-games	OpenLoco/OpenLoco	OpenLoco	Business and Tycoon games	C++	-	1	1	1	1	15	5	24	许可=MIT 语言=C++ 状态=正常	-	Business and Tycoon games / MIT / ★1979
+open-source-games	graememcc/micropolisJS	micropolisJS	City-Building games	JavaScript	-	1	1	1	1	15	5	24	许可=NOASSERTION 语言=JavaScript 状态=正常	-	City-Building games / NOASSERTION / ★739
+open-source-games	water111/jak-project	OpenGOAL	Platformers	Common Lisp	-	1	1	1	1	15	5	24	许可=ISC 语言=Common Lisp 状态=正常	-	Platformers / ISC / ★3678
+open-source-games	Interkarma/daggerfall-unity	Daggerfall Unity	Role-Playing games	C#	-	1	1	1	1	15	5	24	许可=MIT 语言=C# 状态=正常	-	Role-Playing games / MIT / ★3596
+open-source-games	space-wizards/space-station-14	Space Station 14	Role-Playing games	C#	-	1	1	1	1	15	5	24	许可=MIT 语言=C# 状态=正常	-	Role-Playing games / MIT / ★3920
+open-source-games	WolfireGames/overgrowth	Overgrowth	Third-Person games	C++	-	1	1	1	1	15	5	24	许可=Apache-2.0 语言=C++ 状态=正常	-	Third-Person games / Apache-2.0 / ★2961
+open-source-games	nkzw-tech/athena-crisis	Athena Crisis	Turn-Based strategies	TypeScript	-	1	1	1	1	15	5	24	许可=NOASSERTION 语言=TypeScript 状态=正常	-	Turn-Based strategies / NOASSERTION / ★1992
+opengame-catalog	3d-mahjong	3D 物理麻将	casual	3d	portrait	5	5	3	5	2	3	23	3d | 3d	tetra-cascade,ball-foundry	在拟真 3D 物理堆叠的麻将牌阵中挑出三张相同牌面装槽消除，活用洗牌、翻牌、消除与回退道具通关。
+opengame-catalog	apex-drift-3d	巅峰漂移	racing	3d	portrait	5	5	5	1	2	5	23	3d | 3d,烟	-	一指入弯极限漂移赛车：入弯长按甩尾贴着弯心拉出完美烟带，出弯松手全速弹射，手感丝滑到停不下来！
+opengame-catalog	bear-dash-runner	小熊快跑	platformer	anime	landscape	4	5	5	1	3	5	23	光 | 光	-	治愈卡通横版跑酷小熊快跑：陪萌萌小熊在阳光森林一路狂奔跳跃，狂吃蜂蜜罐躲避障碍停不下来！
+opengame-catalog	billiards-trick-shot	桌球大师训练	casual	3d	landscape	5	5	5	1	2	5	23	3d | 3d	-	超真实物理手感桌球大师训练：拉杆瞄准辅助线丝滑击球，练习翻袋走位一杆清台，随时随地过足台球瘾！
+opengame-catalog	chubby-hero-run	胖奥的冒险	platformer	3d	portrait	5	5	1	5	2	5	23	3d | 3d	-	魔性欢乐 3D 动作闯关胖奥的冒险：陪呆萌胖奥翻山越岭躲陷阱、拾金币打小怪，开启轻松解压的奇幻冒险之旅！
+opengame-catalog	cut-the-rope-mini	割绳子	casual	anime	portrait	3	5	5	2	3	5	23	物理 | 星	-	国民级物理益智割绳子：算准摆动时机一刀划断绳索，借力收集沿途金星，把糖果稳稳送进小怪兽嘴里。
+opengame-catalog	dino-merge-evo	合成进化恐龙	casual	3d	portrait	5	5	3	5	2	3	23	3d | 3d	element-forge,tetra-cascade	超爽 3D 恐龙合成进化对战：拖拽两只相同恐龙合体进化成霸王龙与远古巨兽，排兵布阵碾压对面军团！
+opengame-catalog	invincible-tower-td	塔防无敌	casual	anime	portrait	4	5	4	2	3	5	23	潮 | 火	-	爽快割草感策略塔防无敌：合理搭配冰冻减速与范围爆破炮塔，卡准路口火力交叉覆盖，怪潮寸步难行！
+opengame-catalog	kazehane	风羽屿：振翅御风	platformer	anime	landscape	4	5	4	2	3	5	23	光 | 光	-	闯进新海诚风蔚蓝海湾！展开光翼掠过海上电车与红鸟居山坡，自由滑翔冲刺，还能一键触发平行世界破坏与时光倒流。
+opengame-catalog	lantern-hop	灯笼跳跃	platformer	pixel	landscape	4	5	4	2	3	5	23	光 | 光	-	带着围巾的像素小狐狸在月光屋顶上奔跑。二段跳越过缺口，收集发光的纸灯笼，夜跑没有尽头。
+opengame-catalog	lazy-cat-runner	懒猫跑酷	platformer	3d	landscape	5	5	5	1	2	5	23	3d | 3d,光	-	萌系 3D 治愈系懒猫跑酷：操控胖橘猫在阳光街区和屋顶飞奔跳跃、一路狂吃小鱼干躲避障碍刷新最高分！
+opengame-catalog	master-hunter-3d	狩猎高手	shooter	3d	portrait	5	5	5	1	2	5	23	3d | 3d,光	-	明快 3D 低多边形荒野狙击狩猎：在阳光林地里预判移动目标走位，稳准瞄准一击命中刷新高分纪录！
+opengame-catalog	music-ball-3d	3D 音乐球	casual	3d	portrait	5	5	5	1	2	5	23	3d | 3d,火,光	-	超火动感电音节奏 3D 音乐球：跟随节拍单指滑动控制炫光小球精准踩点跳跃，沉浸式踩节拍爽到停不下来！
+opengame-catalog	my-burger-bistro	我的汉堡餐厅	casual	3d	portrait	5	5	5	1	2	5	23	3d | 3d	-	超上头的 3D 模拟经营汉堡店：亲自端盘上汉堡、疯狂收钞票、雇佣员工扩建餐桌和出餐台，把小店干成爆满连锁餐厅！
+opengame-catalog	plants-vs-zombies	植物大战僵尸	shooter	anime	landscape	4	5	4	2	3	5	23	光 | 波,光	-	国民级经典塔防回忆杀：收集阳光种植向日葵、豌豆射手与坚果墙，排兵布阵阻挡一波波来袭的僵尸大军。
+opengame-catalog	ring-stack-match	环与环	casual	minimal	portrait	5	1	5	4	4	4	23	霓虹	tetra-cascade	极简烧脑套环三消神作：把大中小霓虹彩环拖进九宫格，横竖斜或同格三色连消触发炫酷连击停不下来！
+opengame-catalog	supermarket-tycoon	超市大亨	casual	3d	portrait	5	5	5	1	2	5	23	3d | 3d,场	-	超上头模拟经营超市大亨：补满生鲜货架、加快收银结账、招募店员扩建卖场，从街头小店一路干成亿万连锁商超！
+opengame-catalog	tetris-blast-boom	俄罗斯方块大爆炸	casual	anime	portrait	5	5	4	2	3	4	23	爆炸 | 火	tetra-cascade	抖音超火拖拽方块消除俄罗斯方块大爆炸：自由摆放彩色积木填满整行或整列瞬间引爆清屏，连消爽到停不下来！
+opengame-catalog	tilt-temple	倾斜神庙	casual	3d	portrait	5	5	1	5	2	5	23	3d | 3d,星	-	拖动倾斜悬浮迷宫，让小球避开陷阱、取得钥匙并进入出口，挑战三关计时星级。
+opengame-catalog	tiny-war-commander	战场小指挥	shooter	3d	portrait	5	5	1	5	2	5	23	3d | 3d,场	-	超上头微型玩具兵团对战：带领蓝色小兵、吉普车和迷你坦克冲锋占点，扩编军团一路推平红方堡垒！
+opengame-catalog	video-jigsaw	动态视频拼图	casual	minimal	portrait	4	4	5	1	4	5	23	影,轨迹 | 流,轨迹,碎片	-	会动的创意视频拼图！每一块拼图都在实时播放动态画面，顺着画面运动轨迹把碎片拼成一段完整流畅的动态影片。
+opengame-catalog	wild-brain-meme	非正常脑洞	casual	anime	portrait	1	5	4	5	3	5	23	 | 场	-	抖音爆笑玩梗脑洞解谜合集：花式找茬、反套路互动、离谱名场面层出不穷，挑战你的清奇脑回路！
+opengame-catalog	winter-skydive-3d	冬日极限跳伞	casual	3d	portrait	5	5	5	1	2	5	23	3d | 3d,光	-	清爽畅快 3D 冬日极限跳伞：从雪山高空纵身跃下，穿梭空中光环躲避冰峰，精准控伞稳稳降落靶心赢高分！
+open-source-games	videogamepreservation/dukenukem3d	Duke Nukem 3D	First-Person games	C++	-	5	5	1	1	6	5	23	许可= 语言=C++ 状态=已归档	-	First-Person games /  / ★328
+open-source-games	djeada/Standard-of-Iron	Standard Of Iron	Real-Time strategies	C++	-	1	1	1	1	14	5	23	许可=MIT 语言=C++ 状态=正常	-	Real-Time strategies / MIT / ★81
+opengame-catalog	arrow-out-3d	3D 箭头消消乐	casual	3d	portrait	5	5	5	1	2	4	22	3d,立体 | 3d	tetra-cascade	旋转观察悬浮在空中的 3D 立体箭头方块阵，找准毫无遮挡的突破口逐个弹射清空，解压又烧脑。
+opengame-catalog	blade-clash-arena	刀剑争霸	casual	anime	portrait	1	5	3	5	3	5	22	 | 场	-	魔性冷兵器乱斗刀剑争霸：在竞技场收集飞剑壮大刀阵，走位拉扯收割对手，化身满屏剑气的无敌剑圣！
+opengame-catalog	breakout-siege-3d	激战突围	shooter	3d	portrait	5	5	4	1	2	5	22	3d | 3d,火	-	硬核爽快 3D 射击激战突围：端起火力全开的武器冲破重重敌军包围，灵活走位点杀精英怪杀出一条血路！
+opengame-catalog	car-color-jam	看谁能通关	casual	3d	portrait	5	5	1	5	2	4	22	3d | 3d,场,火	tetra-cascade	爆火全网的挪车接人颜色排序！精准判断出车顺序，把堵满停车场的彩色小车开进候车位，接走对应颜色乘客清空全场。
+opengame-catalog	dual-lane-racer	双手极速赛车	racing	minimal	portrait	2	1	5	5	4	5	22	赛车	-	魔性左右脑互搏挑战双手极速赛车：同时操控红蓝两辆跑车在四车道狂飙，吃金币躲路障，极度考验反应力！
+opengame-catalog	fruit-slash-frenzy	疯狂切水果	casual	anime	landscape	4	1	5	4	3	5	22	潮	-	经典爆汁街机切水果狂潮：手起刀落一刀连切西瓜菠萝满屏飙汁，灵巧避开突袭炸弹刷新极限连击得分！
+opengame-catalog	giant-rush-3d	奔跑吧巨人 3D	platformer	3d	portrait	5	5	1	4	2	5	22	3d | 3d	-	全球超休闲亿级爆款奔跑吧巨人：赛道吃同色小人疯狂变大变强，撞碎障碍一路狂飙到终点一拳打飞大 Boss！
+opengame-catalog	harbor-skirmish	海港突击	shooter	3d	landscape	5	5	4	1	2	5	22	3d | 3d,场	-	手绘风 3D 第一人称射击，战场是一座弯曲的小岛。跑酷、二段跳、滑铲、冲刺、钩索全都有，守住海风港，打退兔子大军。
+opengame-catalog	human-cannon-blast	人间大炮	shooter	anime	portrait	3	5	5	1	3	5	22	物理 | 火	-	魔性爆笑物理大炮发射对决：瞄准角度把整队小兵连发轰向敌阵、穿越倍增门轰塌堡垒，火力全开爽到飞起！
+opengame-catalog	monkey-dash-3d	猴子快跑 3D	platformer	3d	landscape	5	5	4	1	2	5	22	3d | 3d	-	动感丛林 3D 猴子快跑：化身机灵小猴在热带雨林与神庙赛道极速狂奔，腾空跃过滚木狂收香蕉冲刺高分！
+opengame-catalog	neon-drift	霓虹漂移	racing	3d	landscape	5	5	4	1	2	5	22	3d,霓虹 | 3d	-	雨夜高架上的霓虹夜驰。穿梭车流、蓄满加速，刷新你的最远距离。
+opengame-catalog	parking-jam-hero	挪车超人	casual	3d	portrait	5	5	4	1	2	5	22	3d | 3d,场	-	微信畅玩榜常驻爆款挪车解谜：面对纵横交错堵死出口的停车场，理清先后顺序依次把每辆小车丝滑开出马路。
+opengame-catalog	pipe-twist-flow	转个水管	casual	minimal	portrait	3	4	1	5	4	5	22	旋转 | 旋	-	经典解压逻辑接水管闯关：轻点旋转弯管与三通节点，严丝合缝接通整条水路瞬间畅通无阻，百玩不腻越玩越上头！
+opengame-catalog	ring-unlock-puzzle	解锁圆环	casual	minimal	portrait	3	4	5	1	4	5	22	旋转 | 旋	-	抖音刷屏机械解谜解锁圆环：旋转带缺口的彩色圆环找准角度逐一脱扣解开，宛如把玩真实鲁班锁超上瘾！
+opengame-catalog	roll-ball-home	球球要回家	casual	3d	portrait	5	5	4	1	2	5	22	3d | 3d	-	精巧解压 3D 滚动解谜球球要回家：巧妙操控弹力小球翻越机关坡道、避开陷阱沟壑，一路滚进终点小家！
+opengame-catalog	save-girl-draw	画线救女孩	casual	anime	portrait	3	5	1	5	3	5	22	物理,机关 | 火	-	超火益智物理画线救女孩：危急关头一笔画线挡住滚石毒蜂与机关陷阱，用你的神笔操作护送女孩安全通关！
+opengame-catalog	save-the-pets	救救萌宠	casual	3d	portrait	5	5	4	1	2	5	22	3d | 3d	-	治愈系 3D 解谜救救萌宠：仔细观察机关顺序，拉动障碍化解岩浆与陷阱，把可爱的小猫小狗全部平安救出！
+opengame-catalog	skyline-courier	天际快递员	platformer	3d	landscape	5	5	4	1	2	5	22	3d,霓虹 | 3d	-	穿过霓虹雨夜，在屋顶间奔跑、跳跃和蹬墙，90 秒内将三个包裹送达城市高处。
+opengame-catalog	slacking-evo	打工人摸鱼进化链	casual	anime	portrait	3	5	3	4	3	4	22	 Boss,boss | 场	element-forge	复古工位掌机风合成小游戏：拖动投放并合并 11 级职场摸鱼动作，一路进化出「带薪躺平大王」，自带一键「老板来了」伪装表格护盾。
+opengame-catalog	target-range-shot	神枪手打靶射击	shooter	minimal	landscape	3	1	5	4	4	5	22	横版	-	清爽减压横版打靶射击：瞄准移动标靶稳准扣动扳机，枪枪十环红心触发爆分连击！
+opengame-catalog	tidebreaker	破潮者	racing	3d	landscape	5	5	1	4	2	5	22	3d | 3d	-	驾驶快艇穿越风暴群岛。跃过浪尖、避开暗礁，在倒计时结束前通过八个检查点中的至少六个。
+opengame-catalog	ultimate-stress-box	最强解压馆	casual	minimal	portrait	1	5	3	5	4	4	22	消除,整理 | 火	tetra-cascade	抖音超火强迫症福音最强解压馆：汇聚整理收纳、清爽消除与趣味解压挑战，每一声清脆反馈都超级治愈！
+opengame-catalog	unbolt-escape-jam	关不住我拆锁	casual	anime	portrait	3	1	5	5	3	5	22	机关	-	魔性拆螺丝闯关关不住我：拧松层层铁锁与机关螺栓，破解严密机关顺利脱身，节奏紧凑越玩越爽！
+opengame-catalog	vice-beach-motor-club	罪恶海滩：霓虹夜飙	racing	ascii	landscape	5	5	1	2	4	5	22	3d,霓虹 | 3d	-	开上白色复古敞篷车，在日落棕榈海滩与雨夜自由城大桥狂飙！贴尾吸风、弯道甩尾攒氮气、直接撞飞对手，赢了积分还能进车库改装引擎和撞击装甲。
+opengame-catalog	village-guard-td	村庄守卫战	casual	anime	portrait	4	1	4	5	3	5	22	潮	-	清新卡通策略塔防村庄守卫战：修建箭塔与路障、集结勇者卫队击退强盗怪潮，守卫家园步步升级防线！
+opengame-catalog	watermelon-merge-3d	3D 合成大西瓜	casual	3d	portrait	5	5	5	1	2	4	22	3d | 3d	element-forge	现象级 Suika 水果物理合成 3D 升级版：瞄准落点投下 Q 弹水果，两个相同水果相撞进化升级，一路合成终极大西瓜。
+opengame-catalog	zombie-siege-3d	僵尸围城	shooter	3d	portrait	5	5	4	1	2	5	22	3d | 3d,波,火	-	高燃 3D 尸潮围城防守：在四面受敌的末日据点架起喷火塔、锯片陷阱和机枪阵地，硬扛一波波狂暴尸潮！
+open-source-games	CorsixTH/CorsixTH	CorsixTH	Business and Tycoon games	Lua	-	1	1	1	1	13	5	22	许可=NOASSERTION 语言=Lua 状态=正常	-	Business and Tycoon games / NOASSERTION / ★4763
+open-source-games	Wolfenstein 3D	Wolfenstein 3D	First-Person games	-	-	5	5	1	1	5	5	22	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	beyond-all-reason/Beyond-All-Reason	BAR	Real-Time strategies	Lua	-	1	1	1	1	13	5	22	许可=NOASSERTION 语言=Lua 状态=正常	-	Real-Time strategies / NOASSERTION / ★4372
+open-source-games	XProger/OpenLara	OpenLara	Third-Person games	C	-	1	1	1	1	13	5	22	许可=BSD-2-Clause 语言=C 状态=正常	-	Third-Person games / BSD-2-Clause / ★5163
+open-source-games	yairm210/Unciv	Unciv	Turn-Based strategies	Kotlin	-	1	1	1	1	13	5	22	许可=MPL-2.0 语言=Kotlin 状态=正常	-	Turn-Based strategies / MPL-2.0 / ★11685
+opengame-catalog	assault-duel-combat	突击对决	shooter	anime	landscape	2	1	5	5	3	5	21	射击	-	快节奏战术射击突击对决：依托掩体闪转腾挪，精准点射与手雷齐发击败精英特工小队！
+opengame-catalog	backpack-hero	背包英雄	casual	anime	portrait	3	5	4	2	3	4	21	英雄,怪物 | 波	element-forge	爆款格子背包合成肉鸽：每波战前自由摆放并合成升级剑、弓、匕首与扩容格，迎战 15 波怪物大军。
+opengame-catalog	battle-cars-arena	战斗汽车竞技场	racing	anime	portrait	2	5	1	5	3	5	21	战斗 | 场,火	-	硬核改装对战战斗汽车竞技场：给战车焊上锯片火箭筒与装甲，开进竞技场正面硬刚撞翻所有对手！
+opengame-catalog	bistro-match-pop	餐厅消消消	casual	anime	portrait	5	5	3	1	3	4	21	特效 | 星	tetra-cascade	美食主题爆款消除餐厅消消消：消除诱人汉堡甜品触发连环爆破特效，攒星星装修你的网红人气小餐厅！
+opengame-catalog	cube-chain-2048	3D 方块 2048	casual	3d	portrait	5	5	5	1	2	3	21	3d | 3d	element-forge,tetra-cascade	爆款物理弹射合成 2048：拉线发射 Q 弹 3D 数字方块，碰撞相同数字触发连环弹跳合成暴击，根本停不下来！
+opengame-catalog	daily-drift-3d	天天飙车 3D	racing	3d	portrait	5	5	4	1	2	4	21	3d | 3d	element-forge	超爽 3D 街机极速狂飙：单手滑动变道踩满氮气加速带，贴身超车甩开对手，合成解锁更猛超跑冲刺冠军！
+opengame-catalog	dino-island-3d	恐龙大陆 3D 经营	casual	3d	portrait	5	5	3	1	2	5	21	3d | 3d	-	3D 史前恐龙岛模拟经营：探索神秘大陆、孵化呆萌恐龙、采集资源扩建园区，亲手打造人山人海的侏罗纪乐园！
+opengame-catalog	doctor-sim-3d	趣味医生模拟器	casual	3d	portrait	5	5	3	1	2	5	21	3d | 3d,火	-	抖音爆火解压 3D 医生模拟：化身全能急诊大夫，用镊子听诊器与药水逐一治愈奇葩病例，强迫症看了极度舒适！
+opengame-catalog	dream-kitchen-chef	梦幻厨房	casual	anime	landscape	1	3	5	4	3	5	21	 | 时间	-	经典时间管理爆款梦幻厨房：煎烤烹炸手速飞起，精准上菜赚取连击小费，升级厨具解锁世界各地人气美食餐厅！
+opengame-catalog	duke-duck-quest	鸭子杜克大冒险	platformer	pixel	landscape	3	1	4	5	3	5	21	横版,机关	-	复古横版动作闯关鸭子杜克大冒险：操控勇敢的杜克小鸭跳跃踩怪、跨越险峻平台与尖刺机关，通关寻宝乐趣无穷！
+opengame-catalog	goods-sort-master	货柜消除大师	casual	anime	portrait	4	1	5	4	3	4	21	潮	tetra-cascade	海内外爆款货架整理三消：在琳琅满目的多层货柜中挪动零食、饮品与潮玩，凑齐三个同款连击清空整排货架。
+opengame-catalog	last-light	最后的光	horror	minimal	landscape	5	5	1	1	4	5	21	光束 | 光	-	在废弃的黑木学校里，手电熄灭前找到三把钥匙。用光束逼退追来的暗影，补充电量，打开东侧出口。
+opengame-catalog	monkey-mart-idle	猴子集市	casual	3d	portrait	5	5	3	1	2	5	21	3d | 3d,火	-	全球爆火萌猴经营超市神作：操控小猴现摘香蕉玉米、搬运补货上架、收银数钱雇帮手，打造最热闹的森林百货集市！
+opengame-catalog	ocean-fish-match	萌鱼海洋消除	casual	anime	portrait	5	1	3	5	3	4	21	特效	tetra-cascade	蔚蓝海底珊瑚礁主题消除：伴随灵动可爱的卡通热带鱼群，连消海洋元素触发炫彩泡泡特效，轻松闯关。
+opengame-catalog	school-tycoon-3d	校园大亨模拟器	casual	3d	landscape	5	5	3	1	2	5	21	3d | 3d,场	-	超上头 3D 校园模拟经营：从一间小教室起步，招生上课、扩建操场食堂与宿舍楼，一路升级打造顶级名校帝国！
+opengame-catalog	stay-in-the-bowl	别离开碗	casual	minimal	portrait	3	4	1	4	4	5	21	物理,怪物 | 物理	-	魔性脑洞物理平衡别离开碗：精准把控落点把各式搞怪物品全装进小碗里，倒计时结束一颗不掉才算赢！
+opengame-catalog	tetris-classic-pro	经典俄罗斯方块	casual	minimal	portrait	4	5	3	1	4	4	21	光 | 光	tetra-cascade	国民永恒益智经典俄罗斯方块：旋转落块严丝合缝码齐整行瞬间消除，丝滑手感随时来一局消磨时光！
+opengame-catalog	tower-stack-3d	3D 叠高楼	casual	3d	portrait	5	5	5	1	2	3	21	3d | 3d	tetra-cascade,ball-foundry	极简魔性节奏堆塔神作：看准时机一键定格滑行方块，切掉多余边角或触发完美重合冲击直插云霄的摩天高塔！
+opengame-catalog	turbo-hero-run	疯跑英雄	platformer	anime	landscape	3	5	4	1	3	5	21	冲刺,英雄 | 能量	-	爽快冲刺跑酷疯跑英雄：控制英雄全速狂飙、撞破障碍吃满加速能量，一路狂奔直冲终点！
+open-source-games	TeamHypersomnia/Hypersomnia	Hypersomnia	Action games	C++	-	1	1	1	1	12	5	21	许可=AGPL-3.0 语言=C++ 状态=正常	-	Action games / AGPL-3.0 / ★1736
+open-source-games	scummvm/scummvm	ScummVM	Adventure games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Adventure games / GPL-3.0 / ★2914
+open-source-games	CytopiaTeam/Cytopia	Cytopia	City-Building games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	City-Building games / GPL-3.0 / ★2188
+open-source-games	Uriopass/Egregoria	Egregoria	City-Building games	Rust	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=Rust 状态=正常	-	City-Building games / GPL-3.0 / ★1667
+open-source-games	bvschaik/julius	Julius	City-Building games	C	-	1	1	1	1	12	5	21	许可=AGPL-3.0 语言=C 状态=正常	-	City-Building games / AGPL-3.0 / ★3460
+open-source-games	kevinbentley/Descent3	Descent 3	First-Person games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	First-Person games / GPL-3.0 / ★3024
+open-source-games	libsdl-org/SDL	NakedAVP	First-Person games	C	-	1	1	1	1	12	5	21	许可=Zlib 语言=C 状态=正常	-	First-Person games / Zlib / ★17106
+open-source-games	Erick194/DOOM64-RE	DOOM64-RE	First-Person games	C	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C 状态=正常	-	First-Person games / GPL-3.0 / ★239
+open-source-games	lethal-guitar/RigelEngine	Rigel Engine	Platformers	C++	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C++ 状态=正常	-	Platformers / GPL-2.0 / ★1023
+open-source-games	RigsOfRods/rigs-of-rods	Rigs of Rods	Racing games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Racing games / GPL-3.0 / ★1307
+open-source-games	stuntrally/stuntrally3	Stunt Rally	Racing games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Racing games / GPL-3.0 / ★230
+open-source-games	VDrift/vdrift	VDrift	Racing games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Racing games / GPL-3.0 / ★423
+open-source-games	Pyrdacor/freeserf.net	Freeserf.net	Real-Time strategies	C#	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C# 状态=正常	-	Real-Time strategies / GPL-3.0 / ★184
+open-source-games	dkfans/keeperfx	Keeper FX	Real-Time strategies	C	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C 状态=正常	-	Real-Time strategies / GPL-2.0 / ★1057
+open-source-games	OpenHV/OpenHV	OpenHV	Real-Time strategies	C#	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C# 状态=正常	-	Real-Time strategies / GPL-3.0 / ★1103
+open-source-games	eduard-permyakov/permafrost-engine	Permafrost Engine	Real-Time strategies	C	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C 状态=正常	-	Real-Time strategies / GPL-3.0 / ★2774
+open-source-games	Warzone2100/warzone2100	Warzone 2100	Real-Time strategies	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Real-Time strategies / GPL-3.0 / ★4084
+open-source-games	widelands/widelands	Widelands	Real-Time strategies	C++	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C++ 状态=正常	-	Real-Time strategies / GPL-2.0 / ★3139
+open-source-games	Wargus/stratagus	Strategus	Real-Time strategies	C++	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C++ 状态=正常	-	Real-Time strategies / GPL-2.0 / ★750
+open-source-games	Retera/WarsmashModEngine	Warsmash Mod Engine	Real-Time strategies	Java	-	1	1	1	1	12	5	21	许可=AGPL-3.0 语言=Java 状态=正常	-	Real-Time strategies / AGPL-3.0 / ★600
+open-source-games	tmewett/BrogueCE	Brogue CE	Roguelikes	C	-	1	1	1	1	12	5	21	许可=AGPL-3.0 语言=C 状态=正常	-	Roguelikes / AGPL-3.0 / ★1543
+open-source-games	OpenNefia/OpenNefia	OpenNefia	Roguelikes	C#	-	1	1	1	1	12	5	21	许可=MIT 语言=C# 状态=僵尸(24月+无提交)	-	Roguelikes / MIT / ★163
+open-source-games	Pyrdacor/Ambermoon.net	Ambermoon.net	Role-Playing games	C#	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C# 状态=正常	-	Role-Playing games / GPL-3.0 / ★563
+open-source-games	exult/exult	Exult	Role-Playing games	C++	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C++ 状态=正常	-	Role-Playing games / GPL-2.0 / ★715
+open-source-games	OpenEnroth/OpenEnroth	OpenEnroth	Role-Playing games	C++	-	1	1	1	1	12	5	21	许可=LGPL-3.0 语言=C++ 状态=正常	-	Role-Playing games / LGPL-3.0 / ★893
+open-source-games	AbyssEngine/AbyssEngine	Abyss Engine	Role-Playing games	C	-	1	1	1	1	12	5	21	许可=MIT 语言=C 状态=僵尸(24月+无提交)	-	Role-Playing games / MIT / ★336
+open-source-games	bixilon/minosoft	Minosoft	Sandbox games	Kotlin	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=Kotlin 状态=正常	-	Sandbox games / GPL-3.0 / ★1329
+open-source-games	fragglet/sdl-sopwith	SDL Sopwith	Shoot 'em up games	C	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C 状态=正常	-	Shoot 'em up games / GPL-2.0 / ★122
+open-source-games	mgerdes/Open-Golf	Open Golf	Sport games	C	-	1	1	1	1	12	5	21	许可=MIT 语言=C 状态=僵尸(24月+无提交)	-	Sport games / MIT / ★1941
+open-source-games	rwengine/openrw	OpenRW	Third-Person games	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Third-Person games / GPL-3.0 / ★2282
+open-source-games	ihhub/fheroes2	fheroes2	Turn-Based strategies	C++	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C++ 状态=正常	-	Turn-Based strategies / GPL-2.0 / ★3743
+open-source-games	FreeCol/freecol	FreeCol	Turn-Based strategies	Java	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=Java 状态=正常	-	Turn-Based strategies / GPL-2.0 / ★730
+open-source-games	freeciv/freeciv	Freeciv	Turn-Based strategies	C	-	1	1	1	1	12	5	21	许可=GPL-2.0 语言=C 状态=正常	-	Turn-Based strategies / GPL-2.0 / ★1639
+open-source-games	nicupavel/openpanzer	OpenPanzer	Turn-Based strategies	JavaScript	-	1	1	1	1	12	5	21	许可= 语言=JavaScript 状态=僵尸(24月+无提交)	-	Turn-Based strategies /  / ★194
+open-source-games	OpenXcom/OpenXcom	OpenXcom	Turn-Based strategies	C++	-	1	1	1	1	12	5	21	许可=GPL-3.0 语言=C++ 状态=正常	-	Turn-Based strategies / GPL-3.0 / ★2259
+opengame-catalog	apex-food-chain	顶级食物链	casual	anime	portrait	1	5	5	1	3	5	20	 | 场	-	超上头大鱼吃小鱼进化顶级食物链：从小生物开局不断吞噬弱小进化变身，躲避天敌一路吃成称霸全场的顶级掠食者！
+opengame-catalog	base-defense-battle	基地保卫战	shooter	anime	portrait	2	5	4	1	3	5	20	塔防,进攻 | 波,火	-	热血策略塔防基地保卫战：部署重机枪炮塔与导弹阵列，灵活升级火力防线，抵御一波波装甲敌军猛烈进攻！
+opengame-catalog	boba-tea-adventure	奶茶大冒险	casual	anime	landscape	1	5	1	5	3	5	20	 | 波	-	超治愈爆款奶茶店闯关冒险：调配波霸珍珠、芝士奶盖与缤纷果茶，手速爆表服务排队顾客解锁全套网红爆款配方！
+opengame-catalog	cant-catch-me-run	吃不到我呀	casual	anime	portrait	1	5	5	1	3	5	20	 | 场	-	高画质魔性走位躲避吃不到我呀：在满场追兵围堵下风骚蛇皮走位，诱敌互撞狂捡道具极限存活刷高分！
+opengame-catalog	castle-crush	弹弓攻城	casual	anime	portrait	1	1	5	5	3	5	20		-	拖动拉弓瞄准、松手投石，击倒木石城塔并清除全部守卫，每关三发，共四关。
+opengame-catalog	catch-goose-3d	抓大鹅 3D	casual	3d	portrait	5	5	3	1	2	4	20	3d,立体 | 3d,场	tetra-cascade	微信畅玩榜现象级爆款抓大鹅 3D：在堆满立体萌物的 3D 大盆里眼疾手快挑出三个相同物品消除，清空全场抓住大鹅！
+opengame-catalog	chamber-block-clear	密室方块大消除	casual	3d	portrait	5	5	3	1	2	4	20	3d | 3d	tetra-cascade	烧脑华容道式密室推块消除：在狭小机关密室里巧挪异形彩块，对准边缘同色出口逐个粉碎清屏。
+opengame-catalog	drift-dash	像素漂移冲刺	racing	voxel	portrait	3	1	4	5	2	5	20	漂移,冲刺	-	在复古竖屏赛道自动前进，按住左右侧漂移，松手回正，三圈内击败三辆AI赛车。
+opengame-catalog	escape-match	密室消除	casual	3d	portrait	5	5	3	1	2	4	20	3d | 3d	tetra-cascade	经典国王密室营救消除玩法：在机关重重的地牢里连消宝石破除尖刺陷阱，争分夺秒救出被困国王。
+opengame-catalog	happy-glass-draw	欢乐水杯画线	casual	minimal	portrait	3	5	1	2	4	5	20	物理 | 星	-	全球亿级下载经典物理画线欢乐水杯：用一支铅笔自由画线搭建导流槽，把清水精准引入空水杯让它开心大笑，画得越短星级越高！
+opengame-catalog	haunted-dorm-clash	猛鬼大作战	horror	anime	portrait	2	1	4	5	3	5	20	塔防	-	超上头躺平发育宿舍塔防：开局狂奔进宿舍躺床发育、疯狂升级铁门与满屋炮塔，硬扛猛鬼猛砸宿舍门反杀通关！
+opengame-catalog	hero-tower-climb	勇者爬塔	casual	anime	portrait	3	4	1	4	3	5	20	怪物, Boss,boss | 流	-	买量顶流数字战力策略勇者爬塔：精算每层怪物战力，拖动勇者先吃弱怪疯狂叠加战力数值，一路横扫屠龙登顶！
+opengame-catalog	knife-throw-frenzy	疯狂甩飞刀	casual	anime	portrait	3	4	1	4	3	5	20	旋转, Boss,boss | 旋	-	国民级魔性见缝插针甩飞刀：看准旋转木桩的缝隙一键连射飞刀、切爆苹果、干碎强力 Boss 轮盘根本停不下来！
+opengame-catalog	knit-yarn-unravel	拆个毛线	casual	minimal	portrait	1	5	1	5	4	4	20	 | 火	tetra-cascade	抖音爆火解压拆毛线闯关：按颜色顺序一根根抽丝剥茧拆掉毛线织物，卷满同色线轴一秒强迫症狂喜！
+opengame-catalog	lane-turret	星港三线炮台	shooter	pixel	portrait	1	5	5	1	3	5	20	 | 波,星	-	拖动自动炮台瞄准，拾取升级卡三选一，撑过十波敌军。
+opengame-catalog	life-restart-sim	人生重开模拟器	story	minimal	portrait	1	5	3	2	4	5	20	文字 | 火	-	国民级爆火文字模拟神作：随机十连抽逆天天赋、自由分配颜值智力体质家境，一键重开解锁暴富修仙等百种奇葩结局！
+opengame-catalog	merge-fight-td	塔防合成与战斗	casual	anime	portrait	3	1	5	4	3	4	20	 Boss,boss	element-forge	策略合成与激爽塔防双融合：边合成升级强力防御单位、边指挥前线抵御 Boss 攻城，节奏紧凑超耐玩！
+opengame-catalog	merge-tower-defense	合成塔防大师	casual	anime	portrait	4	5	4	1	3	3	20	光 | 光	element-forge,tetra-cascade	魔性上头放置策略合成塔防大师：召唤炮塔两两合成秒升神装，激光寒冰重炮齐发守住蜿蜒防线！
+opengame-catalog	panda-bubble-pop	熊猫泡泡龙	casual	anime	portrait	3	4	5	1	3	4	20	弹射 | 弹射	tetra-cascade	萌系经典射击消除熊猫泡泡龙：帮功夫小熊猫精准弹射彩色泡泡，击落整串泡泡救出被困萌娃超有成就感！
+opengame-catalog	phantom-shooter	幽灵射手	shooter	anime	portrait	1	1	5	5	3	5	20		-	爽快特工潜行枪战闯关：化身王牌幽灵特工拉线精准瞄准，枪枪爆头或巧借角度干脆利落清剿全员目标！
+opengame-catalog	piggy-escape-jam	挪猪大逃亡	casual	anime	portrait	1	5	1	5	3	5	20	 | 场	-	超萌农场版方向逃脱：牧场栅栏里挤满了朝向各异的胖小猪，找准突破口按顺序放飞全场小猪即可通关。
+opengame-catalog	pin-rescue	熔金拔针	casual	minimal	portrait	1	3	3	5	4	4	20	 | 混合	element-forge	拔针让水与熔岩混合成石头，再把金币送给小人，挑战五关。
+opengame-catalog	star-frontier-war	星河边境战记	shooter	anime	portrait	1	5	1	5	3	5	20	 | 星	-	浩瀚星际弹幕空战星河边境：驾驶星舰守卫银河防线，强化等离子重炮扫荡外星舰队爽感拉满！
+opengame-catalog	stick-soccer-duel	棒棒足球	casual	anime	portrait	1	5	1	5	3	5	20	 | 波	-	畅快街机绿茵竞技棒棒足球：灵巧盘带过人、大力抽射轰出世界波，一分钟爽踢一局随时开赛！
+opengame-catalog	three-kingdoms-cmd	三国听我指挥	casual	anime	portrait	1	5	1	5	3	5	20	 | 场	-	热血Q版策略对战三国听我指挥：率领关羽张飞赵云排兵布阵，调遣步骑弓兵一路攻城拔寨横扫三国战场！
+opengame-catalog	tribal-jungle-run	印第安快跑	platformer	anime	landscape	3	3	4	2	3	5	20	冲刺,横版 | 穿越	-	畅快横版卡通跑酷印第安快跑：化身部落勇士穿越峡谷图腾赛道，二段跳躲巨石收集宝石冲刺极限距离！
+opengame-catalog	vice-beach-golf-club	罪恶海滩：滨海九洞高尔夫	casual	ascii	landscape	4	5	1	1	4	5	20	潮 | 场	-	面朝碧海棕榈挥杆打满九洞！按住空格蓄力卡准金色完美区，一杆飞越海湾潮口、果岭精准推杆，还能随时和三位电脑对手同场比杆。
+opengame-catalog	word-tower-defense	文字塔防	shooter	minimal	portrait	2	5	4	1	4	4	20	塔防 | 场,波	element-forge	极简国风创意文字塔防：在卷轴战场上排兵布阵、构筑特色文字炮塔并合成升级，迎战一波波文字军团入侵。
+open-source-games	larpon/DeadAscend	Dead Ascend	Adventure games	QML	-	1	1	1	1	11	5	20	许可=MIT 语言=QML 状态=僵尸(24月+无提交)	-	Adventure games / MIT / ★70
+open-source-games	pioneerspacesim/pioneer	Pioneer	Adventure games	C++	-	1	1	1	1	11	5	20	许可= 语言=C++ 状态=正常	-	Adventure games /  / ★1954
+open-source-games	assaultcube/AC	AssaultCube	First-Person games	C	-	1	1	1	1	11	5	20	许可= 语言=C 状态=正常	-	First-Person games /  / ★1104
+open-source-games	redeclipse/base	Red Eclipse	First-Person games	C	-	1	1	1	1	11	5	20	许可= 语言=C 状态=正常	-	First-Person games /  / ★546
+open-source-games	dpjudas/SurrealEngine	Surreal Engine	First-Person games	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	First-Person games / NOASSERTION / ★1156
+open-source-games	NBlood/NBlood	NBlood	First-Person games	C++	-	1	1	1	1	11	5	20	许可= 语言=C++ 状态=正常	-	First-Person games /  / ★834
+open-source-games	ddnet/ddnet	DDraceNetwork	Platformers	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Platformers / NOASSERTION / ★870
+open-source-games	frogatto/frogatto	Frogatto & Friends	Platformers	Ruby	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=Ruby 状态=正常	-	Platformers / NOASSERTION / ★713
+open-source-games	mwpenny/portal64-still-alive	Portal64	Puzzle games	C	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C 状态=正常	-	Puzzle games / NOASSERTION / ★661
+open-source-games	phoboslab/wipeout-rewrite	wipEout	Racing games	C	-	1	1	1	1	11	5	20	许可= 语言=C 状态=正常	-	Racing games /  / ★3016
+open-source-games	stefanhendriks/Dune-II---The-Maker	Dune II The Maker	Real-Time strategies	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Real-Time strategies / NOASSERTION / ★377
+open-source-games	SFTtech/openage	OpenAge	Real-Time strategies	Python	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=Python 状态=正常	-	Real-Time strategies / NOASSERTION / ★14654
+open-source-games	OpenBW/openbw	OpenBW	Real-Time strategies	C++	-	1	1	1	1	11	5	20	许可= 语言=C++ 状态=正常	-	Real-Time strategies /  / ★276
+open-source-games	crawl/crawl	Dungeon Crawl Stone Soup	Roguelikes	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Roguelikes / NOASSERTION / ★3091
+open-source-games	NetHack/NetHack	NetHack	Roguelikes	C	-	1	1	1	1	11	5	20	许可= 语言=C 状态=正常	-	Roguelikes /  / ★4011
+open-source-games	alexbatalov/fallout1-ce	Fallout Community Edition	Role-Playing games	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Role-Playing games / NOASSERTION / ★3003
+open-source-games	alexbatalov/fallout2-ce	Fallout 2 Community Edition	Role-Playing games	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Role-Playing games / NOASSERTION / ★2533
+open-source-games	OoliteProject/oolite	Oolite	Role-Playing games	Objective-C	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=Objective-C 状态=正常	-	Role-Playing games / NOASSERTION / ★685
+open-source-games	Legend-of-Dragoon-Modding/Severed-Chains	Severed Chains	Role-Playing games	Java	-	1	1	1	1	11	5	20	许可= 语言=Java 状态=正常	-	Role-Playing games /  / ★599
+open-source-games	OpenKore/openkore	OpenKore	Role-Playing games	Perl	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=Perl 状态=正常	-	Role-Playing games / NOASSERTION / ★1558
+open-source-games	taisei-project/taisei	Taisei Project	Shoot 'em up games	C	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C 状态=正常	-	Shoot 'em up games / NOASSERTION / ★1680
+open-source-games	stohrendorf/CroftEngine	CroftEngine	Third-Person games	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Third-Person games / NOASSERTION / ★312
+open-source-games	TombEngine/TombEngine	Tomb Engine	Third-Person games	C++	-	1	1	1	1	11	5	20	许可=NOASSERTION 语言=C++ 状态=正常	-	Third-Person games / NOASSERTION / ★354
+open-source-games	freeorion/freeorion	FreeOrion	Turn-Based strategies	C++	-	1	1	1	1	11	5	20	许可= 语言=C++ 状态=正常	-	Turn-Based strategies /  / ★1069
+open-source-games	dcampbell24/hnefatafl	Hnefatafl	Turn-Based strategies	Rust	-	1	1	1	1	11	5	20	许可=AGPL-3.0 语言=Rust 状态=正常	-	Turn-Based strategies / AGPL-3.0 / ★8
+opengame-catalog	alien-sniper-3d	狙击外星人	shooter	3d	portrait	5	5	1	1	2	5	19	3d | 3d,星	-	爆款都市识破伪装狙击：开启扫描仪揪出混在人群里的外星卧底，稳准开镜一枪命中，千万别误伤路人。
+opengame-catalog	ball-match	弹珠连线爆爆乐	casual	3d	portrait	5	5	1	1	2	5	19	3d,立体 | 3d,场	-	一指划过满屏果冻感立体彩球，连得越长、爆得越爽！步数紧巴巴的时候甩出一颗骷髅炸弹瞬间清场，专治各种不开心。
+opengame-catalog	car-klotski-3d	汽车华容道	casual	3d	portrait	5	5	1	1	2	5	19	3d | 3d,场	-	经典烧脑华容道挪车神作：前后挪动挡路轿车与大巴腾出通道，用最少步数把红色主角车顺利开出拥堵停车场！
+opengame-catalog	catch-fish	抓大鱼	casual	3d	portrait	5	5	3	1	2	3	19	3d | 3d,星	tetra-cascade,ball-foundry	抓大鹅同款 3D 物理堆叠找物三消：在满满一盆呆萌海洋生物中眼疾手快凑齐三连消除，限时冲击高星。
+opengame-catalog	crazy-crowd-brawl	疯狂打群架	casual	3d	portrait	5	5	1	1	2	5	19	3d | 3d,场	-	魔性爆笑 3D 街头打群架：四处招兵买马壮大你的小弟军团，见人就干以多打少横扫全场成为街头最强老大！
+opengame-catalog	crowd-rush-3d	兄弟跟我冲	casual	3d	portrait	5	5	1	1	2	5	19	3d | 3d	-	超爽 3D 人海冲锋跑酷：左右滑动挑选最大倍率增益门，避开旋转机关，带着满屏小弟一路推平终极城堡。
+opengame-catalog	doomsday-survivor	末日特工队	shooter	anime	portrait	4	1	5	1	3	5	19	潮	-	高爽感单手肉鸽清屏割草：虚拟摇杆走位躲避尸潮，自动释放进化武器、清屏炸弹与吸铁石，满屏收割超解压。
+opengame-catalog	doomsday-zombie-rush	末日打僵尸	shooter	3d	portrait	5	5	1	1	2	5	19	3d | 3d,火	-	超爽末日尸潮割草防线：端枪走位扫射满屏僵尸、捡钞票建自动炮台、解锁火力升级，在尸潮围攻下守住公路据点！
+opengame-catalog	draw-maze-puzzle	画线迷宫	casual	minimal	portrait	3	2	5	1	4	4	19	角色 | 路径	tetra-cascade	魔性烧脑路径规划画线迷宫：为多位角色分别画出通往终点的路线，绕开墙壁障碍且绝不撞车，一气呵成超解压！
+opengame-catalog	glyph-garden	符花庭园	casual	anime	landscape	1	1	5	5	3	4	19	消除	tetra-cascade	在月色下交换花朵，凑齐三朵触发消除，让连锁绽放唤醒沉睡的魔法花园。24 步内获得 2200 分即可通关。
+opengame-catalog	gold-miner	黄金矿工	casual	anime	landscape	4	1	5	1	3	5	19	冲击	-	国民级经典回忆杀：瞄准摆动的矿工铁爪抓起大金块、闪亮钻石与神秘钱袋，活用炸药与关间商店道具冲击高分。
+opengame-catalog	kitty-match-3d	3D 喵喵消除	casual	3d	portrait	5	5	3	1	2	3	19	3d | 3d	tetra-cascade,ball-foundry	软萌治愈系 3D 猫咪堆叠三消：在满满一桌胖嘟嘟小猫与猫玩具里揪出三只同款配对消除，萌化强迫症。
+opengame-catalog	marry-billionaire-sim	帮她嫁入豪门	story	anime	portrait	1	5	4	1	3	5	19	 | 火	-	抖音爆火剧情解谜帮她嫁入豪门：挑选精致穿搭、机智化解豪门考验与奇葩剧情，助女主一路开挂逆袭人生赢家！
+opengame-catalog	model-jigsaw-3d	模型拼图	casual	3d	portrait	5	5	1	1	2	5	19	3d,立体 | 3d	-	治愈系精致立体模型组装：把零散的微缩模型零件逐一拼装归位，亲手还原一座座色彩明快的立体小景。
+opengame-catalog	pipe-ball-sort	超级解压管	casual	3d	portrait	5	5	3	1	2	3	19	3d | 3d	element-forge,tetra-cascade	超丝滑硬币筹码归槽合成：把同面额硬币整齐码进同一卡槽，集满一键合成高阶筹码、解锁全新槽位，解压到停不下来。
+opengame-catalog	planet-knife-battle	星球飞刀大作战	casual	minimal	portrait	3	5	1	1	4	5	19	旋转 | 星	-	抖音魔性手速星球飞刀大作战：看准旋转星球空隙精准扎入飞刀，绝不撞刀一举劈开星球解锁炫酷神兵！
+opengame-catalog	pudding-boy-hop	Q弹布丁男孩	platformer	anime	portrait	1	1	4	5	3	5	19		-	软萌 Q 弹跳跃闯关布丁男孩：操控弹力十足的小布丁在甜品平台上步步高升，踩弹簧吃糖果直冲云霄！
+opengame-catalog	shaman-block-pop	萨满消方块	casual	anime	portrait	5	1	5	1	3	4	19	特效	tetra-cascade	魔性奇幻风萨满消方块：巧妙排列图腾方块触发神秘萨满消除咒语，连锁清屏特效炫酷超上头！
+opengame-catalog	shanghai-vice	罪恶魔都：外滩狂飙	racing	3d	landscape	5	5	1	1	2	5	19	3d | 3d,星	-	落日外滩开上红色超跑横冲直撞！6 星警车全城围堵、街头激战飙车，随时还能一键变身巨型机甲横扫魔都天际线。
+opengame-catalog	snow-dash-runner	横版雪地跑酷	platformer	minimal	landscape	3	1	5	1	4	5	19	冲刺,横版	-	经典滑雪大冒险风横版雪地冲刺：踩跳台凌空后空翻加速、躲避巨石冰坡，在滚滚雪崩追上之前极限狂奔！
+opengame-catalog	star-escape-3d	星际逃逸 3D	racing	3d	portrait	5	5	1	1	2	5	19	3d,霓虹 | 3d,光,星,太空	-	科幻炫酷 3D 星际逃逸：驾驶星际战机穿梭霓虹陨石带与太空隧道，极速闪避激光障碍刷新光年纪录！
+opengame-catalog	stickman-3kingdoms	火柴人三国	casual	minimal	landscape	3	5	1	1	4	5	19	横版 | 火	-	魔性横版动作火柴人三国：简约带感的火柴人武将化身三国名将，大招连放率领大军冲锋陷阵爽感十足！
+opengame-catalog	stickman-sniper-pro	火柴人狙击大师	shooter	minimal	landscape	3	5	1	1	4	5	19	横版 | 火	-	经典高能横版火柴人狙击暗杀：阅读悬赏情报、开倍镜稳准锁定目标要害，一枪毙命完成全套特工任务！
+opengame-catalog	whack-a-mole-2d	欢乐打地鼠	casual	anime	landscape	1	1	5	4	3	5	19		-	全民童年街机欢乐打地鼠：拿起大木槌眼疾手快猛敲冒头捣蛋地鼠，连击狂暴加分注意别敲到炸弹哦！
+open-source-games	endless-sky/endless-sky	Endless Sky	Adventure games	C++	-	1	1	1	1	10	5	19	许可=GPL-3.0 语言=C++ 状态=正常	-	Adventure games / GPL-3.0 / ★7769
+open-source-games	mbait/avpmp	avpmp	First-Person games	C	-	1	1	1	1	10	5	19	许可=NOASSERTION 语言=C 状态=正常	-	First-Person games / NOASSERTION / ★20
+open-source-games	n64decomp/sm64	Super Mario 64	Platformers	C	-	1	1	1	1	10	5	19	许可=CC0-1.0 语言=C 状态=僵尸(24月+无提交)	-	Platformers / CC0-1.0 / ★8996
+open-source-games	cflavio/yorg	Dust Racing 2D	Racing games	Python	-	1	1	1	1	10	5	19	许可=NOASSERTION 语言=Python 状态=僵尸(24月+无提交)	-	Racing games / NOASSERTION / ★188
+open-source-games	cflavio/yorg	Yorg	Racing games	Python	-	1	1	1	1	10	5	19	许可=NOASSERTION 语言=Python 状态=僵尸(24月+无提交)	-	Racing games / NOASSERTION / ★188
+open-source-games	00-Evan/shattered-pixel-dungeon	Shattered Pixel Dungeon	Roguelikes	Java	-	1	1	1	1	10	5	19	许可=GPL-3.0 语言=Java 状态=正常	-	Roguelikes / GPL-3.0 / ★6906
+open-source-games	OpenMW/openmw	OpenMW	Role-Playing games	C++	-	1	1	1	1	10	5	19	许可=GPL-3.0 语言=C++ 状态=正常	-	Role-Playing games / GPL-3.0 / ★6802
+open-source-games	veloren/veloren	Veloren	Role-Playing games	Rust	-	1	1	1	1	10	5	19	许可=GPL-3.0 语言=Rust 状态=正常	-	Role-Playing games / GPL-3.0 / ★7728
+open-source-games	wesnoth/wesnoth	The Battle for Wesnoth	Turn-Based strategies	C++	-	1	1	1	1	10	5	19	许可=GPL-2.0 语言=C++ 状态=正常	-	Turn-Based strategies / GPL-2.0 / ★7014
+open-source-games	vcmi/vcmi	VCMI Project	Turn-Based strategies	C++	-	1	1	1	1	10	5	19	许可=GPL-2.0 语言=C++ 状态=正常	-	Turn-Based strategies / GPL-2.0 / ★6053
+opengame-catalog	battle-cats-clash	猫咪大作战	casual	anime	portrait	3	5	1	1	3	5	18	横版 | 能量	-	魔性横版推塔猫咪大作战：召唤各具奇葩绝技的萌猫大军出击对推，攒能量放基地大炮一举推翻敌方堡垒！
+opengame-catalog	beach-soccer-pro	阳光沙滩足球	casual	anime	landscape	4	5	1	1	3	4	18	光 | 场,光	tetra-cascade	清凉夏日风阳光沙滩足球：在椰林沙滩上来场爽快足球对决，凌空倒钩精准射门拿下夏日冠军杯！
+opengame-catalog	block-jigsaw-3d	3D 方块拼图	casual	3d	portrait	5	5	1	1	2	4	18	3d,立体 | 3d	tetra-cascade	极度舒适的 3D 立体七巧板拼块：把糖果色异形立体方块严丝合缝塞进几何托盘，强迫症看了直呼解压。
+opengame-catalog	bubble-hex-dragon	泡泡六角龙	casual	anime	portrait	3	1	5	1	3	5	18	冲刺	-	经典泡泡龙全面升级：拉线瞄准反弹发射六角晶莹泡泡，连爆三消引发整片雪崩掉落，轻松冲刺高分纪录。
+opengame-catalog	bullet-storm-horde	还有谁突突突	shooter	anime	portrait	4	1	4	1	3	5	18	潮	-	满屏弹幕肉鸽割草射击：单手风骚走位自动狂射、升级进化超武大招，体验以一敌百横扫怪潮的极致爽感！
+opengame-catalog	earn-100-million	挣他一个亿	story	anime	portrait	1	5	3	1	3	5	18	 | 场	-	现象级魔性经商模拟挣他一个亿：低买高卖倒腾爆款商品、抓准市场行情投资开公司，立个小目标先挣他一个亿！
+opengame-catalog	five-star-clinic	五星卫生院	casual	anime	portrait	1	5	3	1	3	5	18	 | 星	-	微信爆款模拟经营五星卫生院：把小小社区卫生站一步步扩建成五星医院，招募神医、扩建科室治病赚钱爽翻天！
+opengame-catalog	garden-makeover-match	花园装修家	casual	anime	portrait	1	5	3	2	3	4	18	消除 | 星	tetra-cascade	爆款三消叠加装修玩法花园装修家：在层叠牌堆中收集三个相同图案消除攒星，亲手打造鸟语花香的私家大花园！
+opengame-catalog	livestream-tycoon	我要开直播	casual	anime	portrait	1	5	3	1	3	5	18	 | 火	-	抖音超火网红养成模拟我要开直播：搭建豪华直播间、签约人气主播带货涨粉，刷爆礼物弹幕一路赚成顶流大网红！
+opengame-catalog	mahjong-meld-pop	麻将吃碰消不停	casual	3d	portrait	5	5	1	1	2	4	18	3d,立体 | 3d,场	tetra-cascade	清脆带感的 3D 麻将三消连碰：从立体牌堆中眼疾手快挑出三张同花色麻将，一碰即爆爽快清场。
+opengame-catalog	mahjong-slide-pairs	麻将挪对对	casual	minimal	portrait	1	5	3	1	4	4	18	消除 | 火	tetra-cascade	抖音微信超火麻将挪对对：整行整列丝滑推动麻将牌，让相同花色贴在一起瞬间消除，越玩越烧脑越上头！
+opengame-catalog	master-chef-bistro	金牌大厨餐厅	casual	anime	portrait	1	5	3	1	3	5	18	 | 星	-	轻松爽快模拟料理金牌大厨餐厅：按单备料烹制诱人佳肴，升级菜单接待络绎不绝的吃货顾客成为五星名厨！
+opengame-catalog	merge-to-ten	数字合成十	casual	minimal	portrait	1	1	3	5	4	4	18		element-forge	极简烧脑数字益智数字合成十：点击相连相同数字原地合体 +1，步步规划空间挑战合出终极数字 10！
+opengame-catalog	pixel-fish-ocean	像素鱼大冒险	casual	pixel	portrait	4	1	1	4	3	5	18	深海	-	复古萌系像素海底世界像素鱼：操控小像素鱼穿梭珊瑚礁吃食成长、躲开大鱼追捕刷新深海得分！
+opengame-catalog	pull-pin-rescue	拔针帮她脱险	casual	anime	portrait	3	1	1	5	3	5	18	怪物,机关	-	买量点击率王者拔针帮她脱险：仔细思考插销拔出顺序，用水灭岩浆、用机关消灭怪物，顺利救出被困小姐姐！
+opengame-catalog	river-pals-sail	动物排队上船	casual	3d	portrait	5	5	1	1	2	4	18	3d | 3d	tetra-cascade	海内外飙升榜爆款 Bus Jam 港口版：调度挤在码头的各色小船驶向登船位，接走对应颜色排队的萌宠乘客扬帆起航。
+opengame-catalog	sand-tetris	流沙俄罗斯方块	casual	minimal	portrait	3	4	3	1	4	3	18	物理 | 物理,流	tetra-cascade,ball-foundry	极致解压的物理落沙消除：方块落地瞬间化作流动的细沙堆叠，只要同色沙层连通左右两边即可整片爽快消除。
+opengame-catalog	save-the-chick	救救小鸡	casual	anime	portrait	3	1	1	5	3	5	18	机关	-	超萌益智闯关救救小鸡：动脑破解机关陷阱、智斗偷鸡坏狐狸，把每一只呆萌小黄鸡平安护送回鸡窝！
+opengame-catalog	sheep-farm-tycoon	小羊农场经营	casual	anime	portrait	1	5	3	1	3	5	18	 | 场	-	治愈系放置牧场小羊农场经营：在青青草原养满圆滚滚的小绵羊，剪羊毛加工纺织品卖大钱，扩建你的梦幻田园牧场！
+opengame-catalog	squirrel-brawl-2d	松鼠大战	platformer	pixel	landscape	3	1	1	5	3	5	18	横版	-	怀旧红白机情怀松鼠大战：操控敏捷小松鼠跑跳搬箱子砸小怪，重温经典横版动作闯关的纯粹快乐！
+open-source-games	snesrev/zelda3	Zelda 3	Adventure games	C	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=C 状态=正常	-	Adventure games / NOASSERTION / ★5042
+open-source-games	OpenRCT2/OpenRCT2	OpenRCT2	Business and Tycoon games	C++	-	1	1	1	1	9	5	18	许可=GPL-3.0 语言=C++ 状态=正常	-	Business and Tycoon games / GPL-3.0 / ★16633
+open-source-games	OpenTTD/OpenTTD	OpenTTD	Business and Tycoon games	C++	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=C++ 状态=正常	-	Business and Tycoon games / NOASSERTION / ★8545
+open-source-games	TerryCavanagh/VVVVVV	VVVVVV	Platformers	ActionScript	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=ActionScript 状态=正常	-	Platformers / NOASSERTION / ★8063
+open-source-games	supertuxkart/stk-code	SuperTuxKart	Racing games	C++	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=C++ 状态=正常	-	Racing games / NOASSERTION / ★5503
+open-source-games	Anuken/Mindustry	Mindustry	Real-Time strategies	Java	-	1	1	1	1	9	5	18	许可=GPL-3.0 语言=Java 状态=正常	-	Real-Time strategies / GPL-3.0 / ★30025
+open-source-games	OpenRA/OpenRA	OpenRA	Real-Time strategies	C#	-	1	1	1	1	9	5	18	许可=GPL-3.0 语言=C# 状态=正常	-	Real-Time strategies / GPL-3.0 / ★17878
+open-source-games	CleverRaven/Cataclysm-DDA	Cataclysm: Dark Days Ahead	Roguelikes	C++	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=C++ 状态=正常	-	Roguelikes / NOASSERTION / ★13598
+open-source-games	diasurgical/devilutionX	DevilutionX	Role-Playing games	C++	-	1	1	1	1	9	5	18	许可=NOASSERTION 语言=C++ 状态=正常	-	Role-Playing games / NOASSERTION / ★10066
+open-source-games	wheybags/freeablo	Freeablo	Role-Playing games	C++	-	1	1	1	1	9	5	18	许可=GPL-3.0 语言=C++ 状态=僵尸(24月+无提交)	-	Role-Playing games / GPL-3.0 / ★2167
+opengame-catalog	blade-spin-survivor	旋转大师割草	shooter	anime	portrait	3	4	1	1	3	5	17	旋转 | 旋	-	极致解压肉鸽割草旋转大师：一圈飞刀大斧环绕高速旋转，钻进怪堆瞬间切瓜砍菜满屏掉宝爽到飞起！
+opengame-catalog	bubble-bath-pop	浴室打水泡	casual	anime	portrait	2	1	5	1	3	5	17	射击	-	清新欢乐休闲浴室打水泡：瞄准升腾的七彩肥皂泡泡连发射击触发满屏爆裂，清脆解压一局接一局！
+opengame-catalog	bug-sprint-2d	虫虫快跑	platformer	anime	landscape	3	1	4	1	3	5	17	冲刺,横版	-	精致横版卡通跑酷虫虫快跑：化身敏捷小甲虫在微观花园赛道极速冲刺，灵活二段跳越过沟壑与天敌冲向终点！
+opengame-catalog	chibi-3kingdoms	三国 Q 将	casual	anime	landscape	3	1	3	2	3	5	17	横版	-	萌系横版策略战斗三国 Q 将：收集软萌三国 Q 版名将组成梦幻战队，华丽全屏合击大招一路横推群雄！
+opengame-catalog	chill-puzzle-300	全面解压 300 关	casual	minimal	portrait	1	4	3	1	4	4	17	消除 | 几何	tetra-cascade	300 关海量轻解压消除合集：每一关都是精致清爽的几何逻辑谜题，顺着方向逐一弹出清空，随时随地放空大脑。
+opengame-catalog	duck-king-arena	最强鸭王	casual	anime	portrait	2	1	1	5	3	5	17	战斗	-	爆笑魔性竞技最强鸭王：武装你的战斗鸭一路过关斩将、爆锤奇葩对手鸭，霸气登顶池塘最强鸭王宝座！
+opengame-catalog	goofy-crazy-td	憨憨疯狂塔防	shooter	anime	portrait	3	1	4	1	3	5	17	机关	-	魔性搞笑卡通塔防：在弯道沿线排满脑洞炮塔与奇葩机关，花式升级打得蠢萌怪兽满天乱飞！
+opengame-catalog	gunner-rooster-run	枪弹雄鸡	shooter	anime	portrait	3	1	4	1	3	5	17	横版	-	魔性搞笑横版射击枪弹雄鸡：给暴躁大公鸡配上重机枪横冲直撞，跳台狂射奇葩小怪笑点密集爽感十足！
+opengame-catalog	hammer-screw-jam	玩了个锤子打螺丝	casual	minimal	portrait	1	5	1	1	4	5	17	 | 火	-	微信热榜超火打螺丝玩了个锤子：拆下螺丝挪进空洞，让层层卡住的木板铁片哗啦啦全部掉落，极度上头解压！
+opengame-catalog	hanzi-brain-spot	汉字脑洞找茬	casual	minimal	portrait	1	5	1	1	4	5	17	文字 | 火	-	抖音全民爆火汉字脑洞找茬：拆字寻宝、看图找梗、文字谐音脑洞大开，每一关都让人拍案叫绝！
+opengame-catalog	idiom-chain-pro	经典成语接龙	casual	minimal	portrait	1	1	1	5	4	5	17		-	国风益智经典成语接龙：首尾相连填词闯关，海量成语题库层层解锁，休闲涨知识两不误！
+opengame-catalog	mahjong-pairs	雀神推牌对对消	casual	minimal	portrait	1	1	5	1	4	5	17		-	不用凑番也能当雀神！整行整列「哗啦」一推，把两张相同的萬、筒、條、红中推到面对面直接碰走，节奏丝滑到根本停不下来。
+opengame-catalog	one-stroke-dots	一笔画连点成线	casual	minimal	portrait	1	5	1	1	4	5	17	 | 场,火	-	抖音超火烧脑一笔画完：从起点出发不回头不重复，一笔串联点亮全场所有格子，看似简单却专治各种不服！
+opengame-catalog	paper-cut-master	剪纸大师	casual	minimal	portrait	3	4	1	1	4	4	17	物理 | 物理	tetra-cascade	创意物理切割益智剪纸大师：看准目标虚线一刀利落裁开彩色折纸，考验空间直觉与精准手感超级解压！
+opengame-catalog	snowball-rush-io	奔跑吧雪球	casual	minimal	portrait	1	1	1	5	4	5	17		-	魔性 IO 竞技奔跑吧雪球：滚起巨无霸雪球把对手统统撞飞冰面，活到最后成为冰雪王者！
+opengame-catalog	tower-defense-heroes	塔防英雄	casual	anime	portrait	3	1	4	1	3	5	17	英雄	-	奇幻冒险策略塔防英雄：招募弓箭手、大法师与重甲骑士据守要道，升级英雄技能击退魔物大军保卫王国！
+opengame-catalog	two-player-party	双人同屏派对	casual	minimal	portrait	1	1	5	1	4	5	17		-	聚会破冰神器双人同屏派对：一部设备就能同屏互怼 PK，涵盖多款快节奏反应对抗小游戏，越玩越嗨！
+opengame-catalog	water-sort-puzzle	倒水排序大师	casual	minimal	portrait	5	1	1	1	4	5	17	玻璃	-	全球十亿级爆款液体颜色排序：把五颜六色的分层液体在不同玻璃试管间巧妙倒腾，直到每支试管都装满单一纯色。
+open-source-games	farbrausch/fr_public	.kkrieger	First-Person games	C++	-	1	1	1	1	8	5	17	许可= 语言=C++ 状态=僵尸(24月+无提交)	-	First-Person games /  / ★3852
+open-source-games	id-Software/Quake-2	Quake II	First-Person games	C	-	1	1	1	1	8	5	17	许可= 语言=C 状态=僵尸(24月+无提交)	-	First-Person games /  / ★3381
+open-source-games	VideogameSources/gta3-decomp-alt	RE3	Third-Person games	C++	-	1	1	1	1	8	5	17	许可= 语言=C++ 状态=僵尸(24月+无提交)	-	Third-Person games /  / ★161
+opengame-catalog	animal-tower-stack	动物叠高楼	casual	anime	portrait	3	4	1	1	3	4	16	物理 | 物理	ball-foundry	治愈魔性物理堆叠动物叠高楼：把圆滚滚的大象、熊猫和长颈鹿一只只稳稳叠上高空，考验重心平衡笑料十足！
+opengame-catalog	arrow-pop-clear	箭头消消	casual	minimal	portrait	1	5	1	1	4	4	16	 | 火	tetra-cascade	抖音超火极简解压箭头消消：看准每个箭头的飞行朝向，按顺序点飞无遮挡方块，清空整盘强迫症极度爽！
+opengame-catalog	barehand-fish-catch	徒手抓鱼	casual	anime	portrait	1	1	5	1	3	5	16		-	魔性手速解压徒手抓鱼：盯紧溪水里游来游去的肥鱼与锦鲤，瞅准时机快准狠一把抓起爽感爆棚！
+opengame-catalog	bus-queue-sort	排队上车	casual	minimal	portrait	1	5	1	1	4	4	16	 | 场	tetra-cascade	抖音爆款颜色配对挪车接人：按队列乘客颜色依次调度对应颜色小巴驶出停车场，清空全部乘客爽感拉满！
+opengame-catalog	button-cut-200	剪扣子 200 关	casual	minimal	portrait	1	1	1	5	4	4	16		tetra-cascade	超治愈 ASMR 剪纽扣益智闯关：沿着直线一剪刀剪落成排同色纽扣，200 道巧思关卡一剪清空极度解压！
+opengame-catalog	ceo-comeback-sim	霸总职场逆袭	story	anime	portrait	1	5	1	1	3	5	16	 | 场	-	抖音爽文题材爆款职场逆袭：从底层打工人开局，精准抉择职场危机、投资创业一路打脸逆袭成为顶级商业霸总！
+opengame-catalog	chinese-chess-solo	中国象棋单机版	casual	minimal	portrait	1	1	1	5	4	4	16		tetra-cascade	国民国粹经典单机中国象棋：随时随地离线开局楚河汉界博弈，车马炮步步为营挑战智能电脑棋手绝杀将死！
+opengame-catalog	classic-sokoban-box	经典推箱子	casual	pixel	portrait	1	1	1	5	3	5	16		-	永恒逻辑益智神作经典推箱子：在精巧仓库迷宫中步步规划，别把箱子推进死角，全部推上标记点即通关！
+opengame-catalog	cliff-escape-jump	峭壁极限逃亡	platformer	minimal	portrait	1	1	4	1	4	5	16		-	极简魔性一指跑酷峭壁极限逃亡：在悬崖峭壁窄道间极速疾驰，看准拐角精准点击转向跳跃绝不掉崖！
+opengame-catalog	cloud-2048-match	浮云 2048 消消乐	casual	minimal	portrait	1	1	5	1	4	4	16		element-forge	清新治愈浮云 2048 消消乐：在蓝天白云间落下数字云朵触发连锁合成升级，轻松合出 2048 超级减压！
+opengame-catalog	corgi-dash-run	冲吧柯基小狗	platformer	anime	portrait	1	5	1	1	3	5	16	 | 场	-	萌翻全场的治愈系冲吧柯基小狗：操控圆屁股小柯基一路撒欢奔跑、越过障碍叼骨头，开心减压一整天！
+opengame-catalog	daily-meme-quiz	天天么么答	casual	anime	portrait	1	1	1	5	3	5	16		-	爆笑热梗知识闯关天天么么答：网罗网络热梗与趣味百科脑洞题库，限时抢答连对飙分，越答越上头！
+opengame-catalog	doomsday-escape-run	末日大逃生	shooter	anime	landscape	1	5	1	1	3	5	16	 | 火	-	紧张刺激末日求生大逃生：在危机四伏的废土街道一路突围，开火清怪营救幸存者冲向安全区！
+opengame-catalog	fruit-bubble-pop	水果泡泡龙	casual	anime	portrait	1	1	5	1	3	5	16		-	经典全民休闲水果泡泡龙：拉线借助墙壁反弹精准射出彩色水果泡泡，打断顶部支点整片掉落爽翻天！
+opengame-catalog	gate-legion	草原军团	casual	pixel	portrait	1	1	1	5	3	5	16		-	拖动军团选择算术门，壮大队伍，在终点击败敌军。
+opengame-catalog	grab-a-baozi	夹个包子	casual	anime	portrait	1	1	5	1	3	5	16		-	魔性搞笑手速小游戏夹个包子：盯紧热气腾腾的蒸笼，看准时机出筷精准夹起美味大肉包，连夹暴击超欢乐！
+opengame-catalog	hanzi-meme	汉字找梗	story	anime	portrait	1	1	1	5	3	5	16		-	国风手绘水墨脑洞汉字闯关：拆字组字、爆笑热梗找茬、反转谜题一关接一关停不下来。
+opengame-catalog	hoop-dunk-master	投篮高手	casual	anime	landscape	1	1	1	5	3	5	16		-	魔性街机蓄力投篮挑战：按住精准把控力度条、松手拉出完美弧线空心入网，连进触发超高分狂热手感！
+opengame-catalog	idiom-hero-202	成语大侠 202 关	casual	anime	portrait	1	1	1	5	3	5	16		-	武侠风长青益智成语大侠 202 关：202 关海量交叉成语填字挑战，闯关涨功力解锁江湖大侠称号！
+opengame-catalog	idle-big-boss	放置大老板	casual	anime	portrait	1	1	5	1	3	5	16		-	超上头模拟经营放置大老板：开连锁店铺、雇佣金牌店长自动收钱，挂机躺赢一路买楼扩产变身亿万大老板！
+opengame-catalog	knit-98k-shooter	织个 98K	casual	anime	portrait	1	5	1	1	3	5	16	 | 场,火	-	脑洞爆笑创意爆款织个 98K：一针一线亲手织出从弹弓到 98K 狙击枪的奇葩神兵，上靶场实弹开火笑料百出！
+opengame-catalog	magic-tower-rpg	魔塔经典版	story	pixel	portrait	1	1	1	5	3	5	16		-	经典数值策略地牢爬塔：精打细算每把红黄蓝钥匙、每一瓶血药与攻防宝石，步步为营挑战层层强敌。
+opengame-catalog	mahjong-chill-sort	麻将解压馆	casual	minimal	portrait	1	1	5	1	4	4	16	消除,整理,归类	tetra-cascade	国风清爽益智麻将解压馆：整理归类同款麻将牌凑齐消除，清脆碰牌手感配舒缓节奏越玩越上头！
+opengame-catalog	meme-spot-diff	玩梗找不同	casual	anime	portrait	1	5	1	1	3	5	16	 | 场	-	爆笑热梗找茬大合集！放大仔细搜遍离谱又熟悉的漫画名场面，揪出藏在角落里的穿帮细节与隐藏笑点。
+opengame-catalog	meme-spotter-king	玩梗找茬王 30 关	casual	anime	portrait	1	5	1	1	3	5	16	 | 场	-	抖音热榜爆款玩梗找茬王 30 关：30 关名场面热梗拉满，点击拖拽道具触发隐藏剧情，笑到停不下来！
+opengame-catalog	merge-dream-home	装扮梦想家园二合	casual	anime	portrait	1	4	3	1	3	4	16	消除 | 流	tetra-cascade	女性向顶流二合消除装扮梦想家园：拖拽合并相同工具与花艺完成订单，亲手把老房子翻新装扮成绝美梦幻豪宅！
+opengame-catalog	mermaid-pin-rescue	美人鱼拔针救援	casual	anime	portrait	1	1	1	5	3	5	16		-	海底奇幻主题美人鱼拔针救援 20 关：巧妙拉动海宫插销挡住鲨鱼与毒液、放水营救被困美人鱼，关卡精致又烧脑！
+opengame-catalog	periscope-depth	潜望深渊	shooter	minimal	landscape	4	1	1	1	4	5	16	深渊	-	升起潜望镜，给海平线上的航母算好提前量再发射鱼雷；被驱逐舰听到就立刻下潜，在声呐图里躲开深水炸弹。一个 HTML 文件里的完整潜艇巡航。
+opengame-catalog	screw-puzzle	进厂打螺丝：解压拆板	casual	minimal	portrait	5	1	1	1	4	4	16	赛博	tetra-cascade	今天也在赛博电子厂疯狂打工！一层层亚克力板死死叠在一起，挑准颜色把螺丝全拧进同色盒子，看着整块板子「咣当」掉下去，解压值直接拉满。
+opengame-catalog	soccer-blitz-2d	足球快斗	casual	anime	landscape	1	1	5	1	3	5	16		-	快节奏 2D 街机足球大乱斗：一分钟一局随时开踢，腾空倒钩大力抽射破门，体验拳拳到肉的爆爽绿茵对决！
+opengame-catalog	sort-stack	色环归位	casual	minimal	portrait	1	1	1	5	4	4	16		tetra-cascade	点选起点再点终点，将同色圆环归到一柱，支持撤销，90秒挑战由易到难的五关。
+opengame-catalog	tank-drift-ace	我坦克开得贼溜	shooter	anime	portrait	2	1	4	1	3	5	16	射击	-	抖音爆款动作射击我坦克开得贼溜：单指灵活操控小坦克风骚走位躲炮弹，升级双管加农炮横扫敌军装甲团！
+open-source-games	citybound/citybound	Citybound	City-Building games	Rust	-	1	1	1	1	7	5	16	许可=AGPL-3.0 语言=Rust 状态=僵尸(24月+无提交)	-	City-Building games / AGPL-3.0 / ★8186
+open-source-games	dreamer/avp-forever	AvP Forever	First-Person games	C	-	1	1	1	1	7	5	16	许可=NOASSERTION 语言=C 状态=僵尸(24月+无提交)	-	First-Person games / NOASSERTION / ★15
+open-source-games	Azarien/shadow-warrior	Shadow Warrior	First-Person games	C	-	1	1	1	1	7	5	16	许可= 语言=C 状态=僵尸(24月+无提交)	-	First-Person games /  / ★20
+open-source-games	vogonsorg/BuildGDX	BuildGDX	First-Person games	Java	-	1	1	1	1	7	5	16	许可= 语言=Java 状态=僵尸(24月+无提交)	-	First-Person games /  / ★2
+open-source-games	id-Software/DOOM-3-BFG	Doom 3 BFG Edition	First-Person games	C++	-	1	1	1	1	7	5	16	许可=GPL-3.0 语言=C++ 状态=僵尸(24月+无提交)	-	First-Person games / GPL-3.0 / ★5413
+open-source-games	id-Software/Quake-III-Arena	Quake III Arena	First-Person games	C	-	1	1	1	1	7	5	16	许可=GPL-2.0 语言=C 状态=僵尸(24月+无提交)	-	First-Person games / GPL-2.0 / ★8350
+open-source-games	Patashu/Meritous	Meritous	Roguelikes	C	-	1	1	1	1	7	5	16	许可= 语言=C 状态=僵尸(24月+无提交)	-	Roguelikes /  / ★1
+open-source-games	seedhartha/reone	reone	Role-Playing games	C++	-	1	1	1	1	7	5	16	许可=GPL-3.0 语言=C++ 状态=已归档	-	Role-Playing games / GPL-3.0 / ★323
+open-source-games	WolfireGames/lugaru	Lugaru: The Rabbit's Foot	Third-Person games	C++	-	1	1	1	1	7	5	16	许可=NOASSERTION 语言=C++ 状态=僵尸(24月+无提交)	-	Third-Person games / NOASSERTION / ★45
+opengame-catalog	cargo-train-puzzle	小火车货运	casual	anime	portrait	1	5	1	1	3	4	15	 | 火	tetra-cascade	温馨益智轨道规划小火车货运：拨动道岔连接铁路轨道，护送满载货物的小火车平稳驶入终点车站！
+opengame-catalog	classic-jigsaw	经典拼图游戏	casual	minimal	portrait	1	4	1	1	4	4	15	拼图 | 碎片	tetra-cascade	轻松治愈的经典拼图体验：拖动精美插画碎片对准凹凸接口咔哒拼合，一步步还原完整高清大图。
+opengame-catalog	cyber-wooden-fish	电子木鱼模拟	casual	minimal	portrait	1	1	3	1	4	5	15		-	全网刷屏解压神器电子木鱼：轻轻一敲功德 +1 清脆音效瞬间抚平焦虑，支持切换多种木鱼皮肤与自动敲击模式！
+opengame-catalog	daily-match-pop	天天消一消	casual	anime	portrait	1	1	5	1	3	4	15		tetra-cascade	经典全民解压三消天天消一消：指尖轻划触发全屏彩虹连锁爆破，音效清脆手感丝滑，随时来一局根本停不下来！
+opengame-catalog	dungeon-escape-horde	逃出地下城割草	shooter	pixel	portrait	4	1	1	1	3	5	15	潮	-	暗黑像素肉鸽割草逃出地下城：孤身勇闯怪物狂潮地牢，拾取经验升级叠满超武神技，杀出血路逃出生天！
+opengame-catalog	imperial-palace-merge	宫廷合成晋升记	casual	anime	portrait	3	1	3	1	3	4	15	角色	element-forge	国风古韵爆款宫廷合成：拖拽相同古风角色一路合体晋升，从秀女宫女一步步封后掌权，解锁绝美华服图鉴！
+opengame-catalog	lighthouse-log	灯塔手记	story	anime	landscape	4	1	1	1	3	5	15	风暴	-	独自守住灯塔，熬过七个风暴之夜。分配最后的燃料，回应海上的求救；你的选择将决定谁能活着等到黎明。
+opengame-catalog	paper-maze-klotski	纸中迷境华容道	casual	anime	portrait	1	1	4	1	3	5	15		-	高颜值国风剪纸美学纸中迷境华容道：精致纸雕画风配经典滑块华容道解谜，步步推演打开迷境通途！
+opengame-catalog	tofu-princess-jump	豆腐公主	platformer	anime	portrait	1	1	4	1	3	5	15		-	微信爆款魔性一指跳跃豆腐公主：看准左右滑来的嫩豆腐一键起跳稳稳踩正中心，越堆越高解锁可爱公主皮肤！
+opengame-catalog	totoro-magic-tale	森林魔法物语	casual	anime	portrait	1	1	3	2	3	5	15		-	吉卜力风治愈奇幻森林魔法物语：携手呆萌森林精灵施展魔法、收集闪亮松果与宝物，开启梦幻林间物语！
+open-source-games	atsb/NuBuildGDX	NuBuildGDX	First-Person games	Java	-	1	1	1	1	6	5	15	许可=GPL-3.0 语言=Java 状态=已归档	-	First-Person games / GPL-3.0 / ★22
+open-source-games	id-Software/DOOM	Doom)	First-Person games	C++	-	1	1	1	1	6	5	15	许可=GPL-2.0 语言=C++ 状态=僵尸(24月+无提交)	-	First-Person games / GPL-2.0 / ★19984
+open-source-games	id-Software/Quake	Quake)	First-Person games	C	-	1	1	1	1	6	5	15	许可= 语言=C 状态=僵尸(24月+无提交)	-	First-Person games /  / ★6148
+open-source-games	electronicarts/CnC_Generals_Zero_Hour	Generals	Real-Time strategies	C++	-	1	1	1	1	6	5	15	许可=NOASSERTION 语言=C++ 状态=已归档	-	Real-Time strategies / NOASSERTION / ★4749
+open-source-games	electronicarts/CnC_Tiberian_Dawn	Tiberian Dawn)	Real-Time strategies	C++	-	1	1	1	1	6	5	15	许可=NOASSERTION 语言=C++ 状态=已归档	-	Real-Time strategies / NOASSERTION / ★1810
+open-source-games	noxworld-dev/opennox	OpenNox	Role-Playing games	-	-	1	1	1	1	6	5	15	许可=GPL-3.0 语言= 状态=已归档	-	Role-Playing games / GPL-3.0 / ★23
+open-source-games	electronicarts/CnC_Renegade	Command & Conquer Renegade	Third-Person games	C++	-	1	1	1	1	6	5	15	许可=NOASSERTION 语言=C++ 状态=已归档	-	Third-Person games / NOASSERTION / ★1633
+opengame-catalog	block-gem-clear	方块宝石消除	casual	minimal	portrait	1	1	3	1	4	4	14	消除	tetra-cascade	璀璨宝石风方块宝石消除：拖拽闪耀宝石积木填满整行或整列瞬间粉碎，手感脆爽无限畅玩！
+opengame-catalog	catch-piggy	抓小猪：全堆里揪三只	casual	anime	portrait	1	1	1	4	3	4	14		tetra-cascade	一整堆软萌小猪屁股、泰迪熊和玩具咕噜咕噜滚满屏幕！眼疾手快翻出三个一模一样的凑对消掉，倒计时嘀嗒作响，越抓越上头。
+opengame-catalog	classic-sudoku-pro	经典数独	casual	minimal	portrait	1	2	1	1	4	5	14	数独 | 棋盘	-	全民脑力锻炼经典数独：清爽护眼 9x9 棋盘配智能笔记与多档难度，随时随地静心推理填满数字超解压！
+opengame-catalog	comeback-life-quest	逆袭大冒险	story	anime	portrait	1	1	3	1	3	5	14		-	超上头逆袭养成模拟逆袭大冒险：从小摊打工逆天改命，解锁奇趣副业、买车买房打脸势利眼，爽感直接拉满！
+opengame-catalog	eagle-eye-spotter	我眼力超强	casual	anime	portrait	1	3	1	1	3	5	14	 | 穿越	-	抖音爆款眼力找茬神作我眼力超强：在满屏细节的魔性插画里揪出穿越穿帮与离谱隐藏彩蛋，专治大意眼花！
+opengame-catalog	fruit-gym	水果健身房	casual	anime	portrait	1	1	3	1	3	5	14		-	复古暖纸手绘风模拟经营小游戏：点按或拖拽可爱水果上器械撸铁暴汗、派店长递水拍醒偷懒牛油果、收金币雇员工扩店，闯过 7 大主题日。
+opengame-catalog	fruit-link-match	水果连连看	casual	anime	portrait	1	2	3	1	3	4	14	消除,连连看 | 连接	tetra-cascade	国民经典益智水果连连看：眼疾手快连接两个相同水果且拐弯不超过两次即可闪电消除，清爽脆甜越玩越上头！
+opengame-catalog	heroes-tactics-war	英雄无敌战棋	casual	anime	landscape	3	1	1	1	3	5	14	英雄	-	经典奇幻战棋策略英雄无敌：招募骑士、法师与传奇魔兽组建军团，运筹帷幄克敌制胜称霸魔幻大陆！
+opengame-catalog	hexa-clear-puzzle	六边形消除	casual	minimal	portrait	1	1	3	1	4	4	14	消除	tetra-cascade	烧脑解压蜂巢消除六边形消除：拖动多彩六边形拼块填满任意方向一整条直线瞬间清屏，手感丝滑无比！
+opengame-catalog	kitty-snack-shop	喵咪小吃铺	casual	anime	portrait	1	1	3	1	3	5	14		-	超治愈猫咪美食经营小店：和胖乎乎的猫咪大厨一起制作热气腾腾的特色小吃，招待可爱的猫猫客人，升级菜单装修人气夜宵摊。
+opengame-catalog	ludo-aero-chess	经典飞行棋	casual	minimal	portrait	1	2	1	1	4	5	14	 | 格子	-	国民童年回忆经典飞行棋：摇出 6 点霸气起飞，踩同色格子连跳捷径、撞飞对手棋子，率先全机抵达终点夺冠！
+opengame-catalog	mahjong-kong-pop	麻将吃碰杠	casual	minimal	portrait	1	1	3	1	4	4	14	消除	tetra-cascade	国风创新玩法麻将吃碰杠：把传统麻将吃碰杠胡牌规则融入爽快消除，连杠清屏爆分超刺激！
+opengame-catalog	merge-plants-zombies	合成植物大战僵尸	casual	anime	portrait	2	1	4	1	3	3	14	塔防	element-forge,tetra-cascade	爆款二合塔防合成植物大战僵尸：拖拽两株相同植物秒变高阶超级射手，满屏豌豆冰瓜轰飞成群呆萌僵尸！
+opengame-catalog	pill-syringe-sort	药丸与针管	casual	minimal	portrait	1	3	1	1	4	4	14	分类 | 透明	tetra-cascade	创意爆款分类排序药丸与针管：把五彩小药丸按颜色精准装入对应透明针管，脑洞题材配经典排序超解压！
+opengame-catalog	super-stress-box	超级解压馆	casual	minimal	portrait	1	1	3	1	4	4	14	消除,归类	tetra-cascade	全民休闲减压神器超级解压馆：一分钟一局轻松归类消除，满屏整齐清屏瞬间释放所有压力！
+opengame-catalog	tiny-hero-quest	小小勇者大冒险	platformer	pixel	landscape	3	1	1	1	3	5	14	横版,机关	-	复古像素横版冒险小小勇者：化身勇敢小骑士挥剑斩史莱姆、跨越机关陷阱探索神秘地牢宝藏！
+opengame-catalog	vita-mahjong-pairs	麻将对对碰 Vita	casual	minimal	landscape	1	1	3	1	4	4	14	消除	tetra-cascade	海外长青榜霸榜神作 Vita 大字麻将对对碰：清晰大牌面一眼看清，轻松配对消除多层国风麻将牌局，老少皆宜超解压！
+open-source-games	codeberg:hurrycurry/hurrycurry	Hurry Curry!	Business and Tycoon games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=非GitHub托管	-	Business and Tycoon games /  / ★?
+open-source-games	Unknown Horizons	Unknown Horizons	City-Building games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	City-Building games /  / ★?
+open-source-games	Anarch	Anarch	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Cube 2: Sauerbraten	Cube 2: Sauerbraten	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	codeberg:liblast/liblast	Liblast	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=非GitHub托管	-	First-Person games /  / ★?
+open-source-games	The Dark Mod	The Dark Mod	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Xonotic	Xonotic	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	EDuke32	EDuke32	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	JFShadowWarrior	JFShadowWarrior	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Raze	Raze	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Catacomb 3-D	Catacomb 3-D	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Doom)	Doom)	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Quake)	Quake)	First-Person games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	First-Person games /  / ★?
+open-source-games	Commander Keen	Commander Keen	Platformers	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Platformers /  / ★?
+open-source-games	Fish Folk Games	Fish Folk Games	Platformers	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Platformers /  / ★?
+open-source-games	Sonic Robo Blast 2	Sonic Robo Blast 2	Platformers	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Platformers /  / ★?
+open-source-games	BlockOut II	BlockOut II	Puzzle games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Puzzle games /  / ★?
+open-source-games	ManiaDrive	ManiaDrive	Racing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Racing games /  / ★?
+open-source-games	RVGL	RVGL	Racing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Racing games /  / ★?
+open-source-games	Speed Dreams	Speed Dreams	Racing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Racing games /  / ★?
+open-source-games	TORCS - The Open Racing Car Simulator	TORCS - The Open Racing Car Simulator	Racing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Racing games /  / ★?
+open-source-games	Trigger Rally	Trigger Rally	Racing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Racing games /  / ★?
+open-source-games	0 A.D.	0 A.D.	Real-Time strategies	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Real-Time strategies /  / ★?
+open-source-games	Zero-K	Zero-K	Real-Time strategies	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Real-Time strategies /  / ★?
+open-source-games	GemRB	GemRB	Role-Playing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Role-Playing games /  / ★?
+open-source-games	codeberg:shirakumo/kandria	Kandria	Role-Playing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=非GitHub托管	-	Role-Playing games /  / ★?
+open-source-games	codeberg:naev/naev	Naev	Role-Playing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=非GitHub托管	-	Role-Playing games /  / ★?
+open-source-games	OpenDiablo2/OpenDiablo2	Open Diablo II	Role-Playing games	Go	-	1	1	1	1	5	5	14	许可=GPL-3.0 语言=Go 状态=已归档	-	Role-Playing games / GPL-3.0 / ★11112
+open-source-games	Open-KO/KnightOnline	OpenKO	Role-Playing games	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询 / 451 Unknown	-	Role-Playing games /  / ★?
+open-source-games	C-evo	C-evo	Turn-Based strategies	-	-	1	1	1	1	5	5	14	许可= 语言= 状态=无法查询	-	Turn-Based strategies /  / ★?
+opengame-catalog	block-blast	方块爆破：清屏狂魔	casual	minimal	portrait	1	2	1	1	4	4	13	 | 棋盘	tetra-cascade	「再放一块我就睡」——8×8 棋盘上的极致解压连消！把奇形怪状的彩块严丝合缝塞进空位，多行多列同时引爆那一秒，强迫症直接原地升天。
+opengame-catalog	blossom-bloom-match	花朵消除	casual	anime	portrait	1	1	3	1	3	4	13	消除,归类	tetra-cascade	超治愈爆款三消花艺收纳：拖动玫瑰、向日葵、郁金香归类进同色花盆，三朵凑齐瞬间绽放消除超解压！
+opengame-catalog	chubby-bird-gym	肥啾瘦身馆	casual	anime	portrait	1	1	3	1	3	4	13		element-forge	超治愈手绘风「二合 + 模拟经营」爆款：帮圆滚滚的小肥啾翻新温馨健身房，拖拽合成器材、解锁跑步机与花式瘦身设施。
+opengame-catalog	find-the-cow	找牛大作战	casual	anime	portrait	1	2	1	1	3	5	13	 | 棋盘	-	超上头的彩色区域逻辑推理棋盘：每种颜色区域、每行、每列有且仅有 1 只目标且互不相邻，步步排除越玩越停不下来！
+opengame-catalog	fix-the-typo	纠正错别字	casual	minimal	portrait	1	1	1	1	4	5	13	文字	-	寓教于乐爆款文字游戏纠正错别字：化身毒舌语文老师批改奇葩作文与招牌，一眼揪出隐藏错别字超有成就感！
+opengame-catalog	gomoku-ai-pro	AI 五子棋	casual	minimal	portrait	1	1	1	1	4	5	13		-	国民经典对弈 AI 五子棋：离线随时迎战智能电脑棋手，步步布阵活三冲四抢先连成五子一举定胜负！
+opengame-catalog	king-brick-breaker	王者打砖块	casual	minimal	portrait	1	1	1	1	4	5	13		-	经典强迫症爽游王者打砖块：找准死角把几十颗弹球送上砖块上方疯狂连弹，清脆碎砖音效超级治愈！
+opengame-catalog	lipstick-pin-hit	口红见缝插针	casual	minimal	portrait	1	1	1	1	4	5	13		-	抖音曾经刷屏全网的口红机见缝插针：瞅准转盘空档连射口红，连闯三关稳稳不碰刀直接带走大奖！
+opengame-catalog	memory-journey-card	记忆旅行翻牌	casual	anime	portrait	1	1	3	1	3	4	13	消除,记忆	tetra-cascade	清新治愈翻牌益智记忆旅行：翻开绝美风景明信片两两配对消除，边锻炼记忆力边畅游梦幻世界！
+opengame-catalog	night-train	夜行列车的信	story	minimal	landscape	1	1	1	1	4	5	13		-	三封没寄出的信、一列雨夜列车、一段去海边的旅程。一个关于疏远的姐妹、一辆蓝色自行车和被原谅的勇气的分支故事。
+opengame-catalog	number-link-2248	数字连线 2248	casual	minimal	portrait	1	1	3	1	4	3	13		element-forge,tetra-cascade	极度丝滑的 2248 数字连线合成：八方向一笔画串联相同及递增数字泡泡，瞬间合出超大倍数组合超级解压！
+opengame-catalog	pixel-block-clear	像素消除	casual	pixel	portrait	1	1	3	1	3	4	13	消除	tetra-cascade	超解压像素画方块消除：点选同色像素块连消清屏，一格一格击碎缤纷像素图案，看着整幅画面清脆崩解。
+opengame-catalog	poetry-flower-chain	诗词飞花令	casual	minimal	portrait	1	1	1	1	4	5	13		-	国风水墨雅趣诗词飞花令：围绕花、月、春、风等诗眼连字成句，重温唐诗宋词名篇感受绝美东方意境！
+opengame-catalog	rooftop-roast	屋顶咖啡	casual	minimal	landscape	1	1	1	1	4	5	13		-	驾驶小无人机飞过街区，收齐 5 颗咖啡豆，降落在咖啡店屋顶就能兑换一杯咖啡。改一个 SHOP 配置，就能换成任何本地小店的推广小游戏。
+opengame-catalog	slime-swell	史莱姆膨胀城	casual	minimal	portrait	1	1	1	1	4	5	13		-	拖动史莱姆吞掉较小物体，60 秒内与三个对手争夺体积排名。
+opengame-catalog	sweet-princess-dress	甜心公主换装记	casual	anime	portrait	1	1	1	2	3	5	13	换装	-	高颜值少女心爆棚甜心公主换装记：海量华丽礼服、梦幻发型与闪耀配饰自由搭配，打造专属二次元人气小公主！
+opengame-catalog	wooden-puzzle-pack	木头益智合集	casual	minimal	portrait	1	1	1	1	4	5	13		-	高级木质质感多合一木头益智合集：集合拼块、华容道等多款耐玩经典桌游，温润手感一套玩个够！
+opengame-catalog	word-card-sort	词图归类消消乐	casual	minimal	portrait	1	1	1	1	4	5	13	分类,归类	-	纸牌接龙 × 联想分类脑洞玩法：翻开桌面词卡与图卡，把同一主题的卡片成组归位收齐，越排越上头。
+opengame-catalog	xiangqi-endgame-pro	象棋经典残局	casual	minimal	portrait	1	1	1	1	4	5	13		-	国粹烧脑精品象棋经典残局：收录海量古谱名局与街边绝杀残局，弃车保帅步步将军，棋艺瞬间精进！
+opengame-catalog	yarn-sort-color	毛线排序填色	casual	minimal	portrait	1	2	1	1	4	4	13	整理 | 槽	tetra-cascade	超治愈 ASMR 毛线整理填色：把杂乱的彩色毛线按同色凑齐三根归槽，一针一线织出隐藏的像素画作。
+open-source-games	electronicarts/CnC_Red_Alert	Red Alert	Real-Time strategies	C++	-	1	1	1	1	4	5	13	许可=NOASSERTION 语言=C++ 状态=已归档	-	Real-Time strategies / NOASSERTION / ★6704
+opengame-catalog	flappy-pixel-bird	像素鸟大冒险	platformer	pixel	portrait	1	1	1	1	3	5	12		-	现象级魔性手残测试像素鸟 Flappy Bird：轻轻一点扇动翅膀穿过绿色水管缝隙，简单到一秒上手却让人狂飙胜负欲！
+opengame-catalog	jingyang-ridge	景阳冈	casual	anime	landscape	1	1	1	1	3	5	12		-	水墨风《水浒传》武松打虎。看清猛虎扑、掀、剪的起手，闪到安全的位置，趁它落空时连拳打虎。
+opengame-catalog	judge-idiom-court	请老爷断案	story	anime	portrait	1	1	1	1	3	5	12		-	国风成语升官爆款请老爷断案：填字连成语步步查明奇案真相，升官发财买豪宅，玩着就把成语库刷满！
+opengame-catalog	merge-bakery	合成小烘焙	casual	anime	portrait	1	1	3	1	3	3	12		element-forge,tetra-cascade	点击烤炉制作面团，拖动相同点心合成升级，交付顾客订单，90秒内赚满250金币。
+opengame-catalog	pixel-air-strike	像素飞机大战	shooter	pixel	portrait	1	1	1	1	3	5	12		-	复古街机像素飞机大战：纯粹硬核的像素风空战体验，丝滑操控狂射敌机刷新个人最高分！
+opengame-catalog	plane-fight-arcade	雷霆飞机大战	shooter	anime	portrait	1	1	1	1	3	5	12		-	国民经典竖版弹幕雷霆飞机大战：单指驾驭王牌战机穿梭密集弹雨，吃道具暴走满屏散射轰爆巨型母舰！
+opengame-catalog	power-ludo-chess	飞行棋大招版	casual	anime	portrait	1	1	1	1	3	5	12		-	爽快升级桌游飞行棋大招版：在经典摇骰起飞基础上加入酷炫道具大招，逆风翻盘轰飞对手棋子欢乐加倍！
+opengame-catalog	sausage-runner-2d	香肠跑酷	platformer	anime	portrait	1	1	1	1	3	5	12		-	爆笑魔性跑酷香肠跑酷：化身软萌大香肠在厨房案板生死狂奔，极限下腰躲菜刀、跨过热油锅冲向终点！
+opengame-catalog	tile-stack	叠叠消：第2关算你狠	casual	anime	portrait	1	1	1	1	3	5	12		-	草莓仓鼠喊你来破关！第 1 关三秒学会，第 2 关起层层叠叠暗藏杀机——到底能闯到第几关？移出、撤回、洗牌三大法宝全给你配齐了。
+open-source-games	electronicarts/CnC_Remastered_Collection	Command & Conquer Remastered Collection	Real-Time strategies	C++	-	1	1	1	1	3	5	12	许可=NOASSERTION 语言=C++ 状态=已归档	-	Real-Time strategies / NOASSERTION / ★21370
+opengame-catalog	kitty-block-jam	猫咪玩方块	casual	anime	portrait	1	1	1	1	3	4	11	拼图	tetra-cascade	软萌猫咪主题滑块拼图：挪动圆滚滚的猫咪积木块腾出通路，把每只小猫顺利送进对应的彩色出口。
+opengame-catalog	catch-kitty-3d	开心抓猫猫	casual	anime	portrait	1	1	1	1	3	3	10		tetra-cascade,ball-foundry	超萌抓大鹅同款堆叠找物三消：在满满一筐 Q 弹小猫与可爱杂货堆里眼疾手快揪出三个同款，配齐洗牌、回退与磁铁道具。
