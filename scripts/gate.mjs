@@ -123,7 +123,11 @@ async function main() {
 
   // 4. 全量测试
   const tests = await run('run-tests.mjs');
-  passed = check('全量测试', tests.code === 0) && passed;
+  const activeForTests = allGames.filter((g) => gameState.get(g) !== 'planned' && !frozen.has(g));
+  passed = check('全量测试', tests.code === 0,
+    activeForTests.length
+      ? `在役 ${activeForTests.length} 款：${activeForTests.join(', ')}`
+      : '当前无在役游戏（存量 7 款已冻结，新立项开工后恢复）') && passed;
   if (tests.code !== 0) {
     // 失败时只打最后 25 行会把「哪个项目挂了、哪条用例挂了」截掉 ——
     // 实测因此白跑了一轮定位。改成：**先把失败行单独拎出来**，再附上尾部输出。
