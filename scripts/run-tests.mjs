@@ -8,6 +8,7 @@
 import { spawn } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { classifyGame } from './lib/game-state.mjs';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,16 @@ if (games.length === 0) {
 }
 
 let failed = 0;
+let skipped = 0;
 for (const game of games) {
+  // 「已立项未实现」的游戏还没有 test/ 目录，node --test 会因找不到用例而报错。
+  // 那是流程允许的中间状态，跳过。
+  const st = await classifyGame(path.join(gamesDir, game));
+  if (st.state === 'planned') {
+    skipped += 1;
+    console.log(`\n──────── 测试: ${game} ──────── ⏭ 已立项未实现，跳过`);
+    continue;
+  }
   console.log(`\n──────── 测试: ${game} ────────`);
   const code = await run('node', ['--test', 'test/*.test.mjs'], path.join(gamesDir, game));
   if (code !== 0) {
@@ -41,5 +51,5 @@ for (const game of games) {
 }
 
 console.log('\n════════ 汇总 ════════');
-console.log(`项目总数: ${games.length}，失败: ${failed}`);
+console.log(`项目总数: ${games.length}，跳过(已立项未实现): ${skipped}，失败: ${failed}`);
 process.exit(failed === 0 ? 0 : 1);

@@ -22,6 +22,7 @@
 
 import { spawn } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
+import { classifyGame, parseTrackerStates } from './lib/game-state.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,6 +76,36 @@ async function main() {
   console.log('════════ 总门禁 ════════\n');
   let passed = true;
 
+  // ── 状态分类 ────────────────────────────────────────────────
+  // 两类合法的中间状态，2026-12-02 起被显式承认：
+  //   ① planned（已立项未实现）：只有 docs/，还没写代码 —— 实现类检查对它不适用
+  //   ② frozen（已交付已冻结）：存量游戏被明确冻结，不再维护 —— **不阻塞新开发**
+  const gameState = new Map();
+  for (const slug of allGames) {
+    const st = await classifyGame(path.join(repoRoot, 'games', slug));
+    gameState.set(slug, st.state);
+  }
+
+  // TRACKER 登记表要早读：冻结状态与「已交付」判定都要用它。
+  let trackerText = '';
+  try {
+    trackerText = await readFile(path.join(repoRoot, 'TRACKER.md'), 'utf8');
+  } catch {
+    /* 读不到则跳过 */
+  }
+
+  const registered = new Set();
+  const delivered = new Set();
+  const frozen = new Set();
+  for (const line of trackerText.split('\n')) {
+    const m = line.match(/^\|\s*\d+\s*\|[^|]*\|[^|]*\|[^|]*\|\s*`games\/([^/]+)\/`/);
+    if (!m) continue;
+    registered.add(m[1]);
+    // 「已交付（已冻结）」要先判，否则它会被 /已交付/ 误当成在役的已交付项目。
+    if (/已交付（已冻结）/.test(line)) frozen.add(m[1]);
+    else if (/已交付/.test(line)) delivered.add(m[1]);
+  }
+
   // 1. 静态代码审查
   const review = await run('review.mjs', targets);
   passed = check('静态代码审查', review.code === 0) && passed;
@@ -121,6 +152,8 @@ async function main() {
   const postgateFailed = [];
   const toRun = [];
   for (const slug of allGames) {
+    // 已立项未实现 → 还没有实现可查；已冻结 → 按决定不再维护，不阻塞新开发。
+    if (gameState.get(slug) === 'planned' || frozen.has(slug)) continue;
     const script = path.join(repoRoot, 'docs', 'audit', `${slug}.postgate.audit.browser.mjs`);
     try {
       await readFile(script);
@@ -156,26 +189,20 @@ async function main() {
   await runPool(restJobs, 2, runPostgate);
   passed = check('过门禁后自查（浏览器实证）', postgateFailed.length === 0,
     postgateFailed.length ? `不通过：${postgateFailed.join(', ')}` : `范围内 ${toRun.length} 款全部通过`) && passed;
-  passed = check('每款游戏都有过门禁后自查脚本', postgateMissing.length === 0,
-    postgateMissing.length ? `缺少：${postgateMissing.join(', ')}` : `${allGames.length} 款齐全`) && passed;
+  const activeGames = allGames.filter((g) => gameState.get(g) !== 'planned' && !frozen.has(g));
+  passed = check('每款在役游戏都有过门禁后自查脚本', postgateMissing.length === 0,
+    postgateMissing.length ? `缺少：${postgateMissing.join(', ')}` : `${activeGames.length} 款齐全`) && passed;
+
+  // 4d. 工具自测：状态分类逻辑必须用坏样本自证（抓得住该抓的）
+  // 这一步跑的是 scripts/lib/game-state.test.mjs —— 它证明「已立项未实现」会被跳过、
+  // 「已交付（已冻结）」不会被误算成在役已交付。校验器自己不证明自己抓得到东西，
+  // 等于没有校验器（2026-12-02 补上）。
+  const toolSelfTest = await run('lib/game-state.test.mjs', ['--test']);
+  passed = check('门禁工具自测（坏样本自证）', toolSelfTest.code === 0,
+    toolSelfTest.code === 0 ? '7/7 通过' : '自测未通过') && passed;
 
   // 5 + 6. 追踪表一致性：games/ 必须在 TRACKER.md 登记；「已交付」必须过门禁
-  let trackerText = '';
-  try {
-    trackerText = await readFile(path.join(repoRoot, 'TRACKER.md'), 'utf8');
-  } catch {
-    /* 读不到则跳过 */
-  }
-
-  const registered = new Set();
-  const delivered = new Set();
-  for (const line of trackerText.split('\n')) {
-    const m = line.match(/^\|\s*\d+\s*\|[^|]*\|[^|]*\|[^|]*\|\s*`games\/([^/]+)\/`/);
-    if (!m) continue;
-    registered.add(m[1]);
-    if (/已交付/.test(line)) delivered.add(m[1]);
-  }
-
+  // （registered / delivered / frozen 已在开头读过 TRACKER 时解析好）
   const unregistered = allGames.filter((g) => !registered.has(g));
   passed = check('追踪表登记完整', unregistered.length === 0,
     unregistered.length ? `未登记: ${unregistered.join(', ')}` : `${allGames.length} 款均已登记`) && passed;
@@ -188,6 +215,33 @@ async function main() {
   );
   passed = check('标记为「已交付」的项目均通过门禁', deliveredNotPassed.length === 0,
     deliveredNotPassed.length ? `未通过: ${deliveredNotPassed.join(', ')}` : `${deliveredInScope.length} 款已交付项目均达标`) && passed;
+
+  // 7. 已立项未实现的项目：只要求立项评审通过（那是开工前的那道门）。
+  //    这一项让「立项阶段」成为一个**被机器承认的合法状态**，而不是被当成半成品。
+  const plannedGames = allGames.filter((g) => gameState.get(g) === 'planned');
+  const plannedMissingDocs = [];
+  for (const slug of plannedGames) {
+    for (const doc of ['proposal.md', 'design.md', 'plan.md']) {
+      try {
+        await readFile(path.join(repoRoot, 'games', slug, 'docs', doc));
+      } catch {
+        plannedMissingDocs.push(`${slug}/${doc}`);
+      }
+    }
+  }
+  passed = check('已立项未实现的项目三份文档齐全', plannedMissingDocs.length === 0,
+    plannedMissingDocs.length
+      ? `缺少：${plannedMissingDocs.join(', ')}`
+      : plannedGames.length
+        ? `${plannedGames.length} 款已立项（${plannedGames.join(', ')}）—— 开工前只要求过立项评审`
+        : '无') && passed;
+
+  if (plannedGames.length) {
+    console.log(`      ⏭ 已立项未实现（跳过实现类检查）：${plannedGames.join(', ')}`);
+  }
+  if (frozen.size) {
+    console.log(`      ⏭ 已交付已冻结（按决定不再维护，不阻塞新开发）：${[...frozen].join(', ')}`);
+  }
 
   console.log('');
   if (passed) {

@@ -22,6 +22,7 @@
  */
 
 import { readdir, readFile } from 'node:fs/promises';
+import { classifyGame } from './lib/game-state.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -111,6 +112,13 @@ async function collectTestMarkers(dir) {
 async function auditGame(gameDir, { reportOnly }) {
   const slug = path.basename(gameDir);
   const problems = [];
+
+  // 「已立项未实现」：功能清单里有 F-xxx 但代码还没写，这是流程允许的中间状态，
+  // 不该判成「孤儿实现 / 未完成」。立项评审那一道门会负责拦住它。
+  const st = await classifyGame(gameDir);
+  if (st.state === 'planned') {
+    return { slug, skipped: true, reason: st.reason, problems: [], matrix: [] };
+  }
   const designPath = path.join(gameDir, 'docs', 'design.md');
   const acceptancePath = path.join(gameDir, 'docs', 'acceptance.md');
 

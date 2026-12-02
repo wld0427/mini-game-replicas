@@ -21,6 +21,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classifyGame } from './lib/game-state.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -208,6 +209,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const all = [];
   for (const g of games.sort()) {
     console.log(`\n── ${g} ──`);
+    // 「已立项未实现」的游戏没有 assets/app.js，直接读会 ENOENT 崩掉整个扫描器。
+    // 这类目录处于立项阶段，实现类检查对它不适用 —— 跳过而不是当成错误。
+    const st = await classifyGame(path.join(repoRoot, 'games', g));
+    if (st.state === 'planned') {
+      console.log('  ⏭ 已立项未实现 —— 跳过静态体检');
+      continue;
+    }
     const problems = await scanGameFromDisk(g);
     if (problems.length) {
       for (const p of problems) { console.log('  ✗', p); all.push(p); }

@@ -14,6 +14,7 @@
 
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { classifyGame } from './lib/game-state.mjs';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -207,6 +208,12 @@ async function main() {
   }
 
   for (const dir of gameDirs) {
+    // 「已立项未实现」：还没有 index.html / README / test/，那些检查对它无意义。
+    const st = await classifyGame(dir);
+    if (st.state === 'planned') {
+      console.log(`⏭ ${path.basename(dir)} —— 已立项未实现，跳过静态审查`);
+      continue;
+    }
     const files = await walk(dir);
     const hasIndex = files.some((f) => path.basename(f) === 'index.html');
     if (!hasIndex) add(dir, 0, 'missing-entry', '项目缺少 index.html');
