@@ -43,7 +43,7 @@
 
 | # | 游戏 | 参考 slug | 玩法内核 | 目录 | 立项 | 设计 | 计划 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已�� | ✅ 已过 | https://diocxgbpp63i2.space.mcode.cn | **开发中**（阶段 2 已完成 · 阶段 3 进行中） |
+| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://diocxgbpp63i2.space.mcode.cn | **开发中**（阶段 2 已完成 · 阶段 3 进行中） |
 
 > 三份文档已通过 `node scripts/design-review.mjs games/starlight-bastion`（EXIT=0）。
 >
