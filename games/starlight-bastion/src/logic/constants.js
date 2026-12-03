@@ -48,9 +48,9 @@ export const TURRET_EVERY = 2;
 /** 炮体基础射程（格）。 */
 export const TURRET_RANGE = 5;
 /** 炮体单发伤害。 */
-export const TURRET_DAMAGE = 4;
+export const TURRET_DAMAGE = 3;
 /** 炮体射击间隔（秒）。 */
-export const TURRET_COOLDOWN = 0.4;
+export const TURRET_COOLDOWN = 0.5;
 /** 枝干硬度（受击耐久）：游走体 6 点伤害 / 秒，啃穿一格要 4 秒。 */
 export const BRANCH_HP = 24;
 
@@ -97,9 +97,9 @@ export const ENEMY_ATTACK_INTERVAL = 1;
 
 /** 敌人种类参数。 */
 export const ENEMY_TYPES = {
-  drifter: { hp: 10, speed: 1.2, damage: 6, fragments: 1 },
-  wisp: { hp: 6, speed: 2.0, damage: 4, fragments: 1 },
-  brute: { hp: 30, speed: 0.8, damage: 12, fragments: 2 },
+  drifter: { hp: 16, speed: 1.8, damage: 8, fragments: 1 },
+  wisp: { hp: 10, speed: 2.6, damage: 5, fragments: 1 },
+  brute: { hp: 48, speed: 1.1, damage: 14, fragments: 2 },
 };
 
 /**

@@ -46,11 +46,25 @@
 | 弱化路线 | 种 1 核、偏好恒为向矿、从不扭转，只升级火力 | 第 5 波晶核陷落（waves.index = 4），共振环数 0 | ✅ |
 | 挂机路线 | 种 1 核后完全不操作，升级永远选第一张 | 第 3 波晶核陷落（waves.index = 2 < 5），零分 | ✅ |
 
-## 已知差距（阶段 1 结束时）
+## 阶段 2 · 渲染层（three.js）
+
+| 项 | 验收方式 | 结论 |
+| --- | --- | --- |
+| three.js 入库 | `assets/vendor/three/`（`REVISION = '187'`，与 `THIRD-PARTY-NOTICES.md` 一致）；无任何 CDN 引用（`review.mjs` 的 `external-dep` 规则判失败） | ✅ |
+| 渲染后端 | `node scripts/render-backends.mjs` → **BACKENDS_OK**：WebGPU 优先路径与强制 WebGL2 路径各渲染一遍，两条路径的**可见体素集合逐项一致**（16 个体素，指纹逐字相同）、实例数量一致、截图 229 KB（不是纯色） | ✅ |
+| 后端降级 | 本机 WebGPU 适配器是**软件实现**（SwiftShader），设备会在 1~2 秒内被丢掉 → 前置探针识别后直接走 WebGL2，页面**零控制台报错**；另有运行期设备丢失自愈 | ✅ |
+| 依赖守卫 | `test/render.test.mjs`：`src/logic.js` / `src/logic/constants.js` / `src/render/adapter.js` **不得 import 任何外部包**（机器断言）；且规则层不出现 `document.` / `window.` / `localStorage` / `requestAnimationFrame` / `Math.random` | ✅ |
+| 渲染层边界 | 适配层（`src/render/adapter.js`）是纯数据转换，Node 里直接单测（15 条）；画面只读适配层输出，**不参与任何判定** | ✅ |
+| 体素渲染 | `InstancedMesh`：32×32 = 1024 格 = 1 个 draw call；断电的炮体只改颜色不改判定 | ✅ |
+| 后期链 | three.js 节点管线（`RenderPipeline` + `pass()` + `bloom()` + 色散 / 暗角 / 颗粒节点）+ ACESFilmicToneMapping + 阴影贴图 | ✅ |
+| 门禁 | `node scripts/gate.mjs` → `GATE_EXIT=0`（9 道闸门全绿） | ✅ |
+
+## 已知差距（阶段 2 结束时）
 
 | 项 | 说明 | 计划 |
 | --- | --- | --- |
-| 渲染路径 | 目前是 Canvas2D 外壳，尚未走 L3 WebGPU 主路径 + L2 WebGL2 回退 | 阶段 2 |
+| 渲染路径 | 已切到 three.js（WebGPU 优先 + WebGL2 回退）；本机无 GPU，**WebGPU 后端未能实机验证**（适配器是软件实现，设备必掉） | 阶段 4 在有 GPU 的机器上复验 |
+| 美术达标 | 画面已有光照 / 阴影 / 泛光 / 网格底 / 雾，但**没有** art-direction.md、没有 4 张截图与 7 维评分卡；第 9 道闸门 `scripts/art-review.mjs` 尚未实现 | 阶段 4 |
 | 交互完善 | 键盘操作、悬停信息、冷却环、演出动效尚未做 | 阶段 3 |
 | 程序化音频 | 生长嗡鸣 / 共振混响 / 命中反馈尚未接 | 阶段 3 |
 | 美术达标 | 无 art-direction.md、无 4 张截图与评分卡；第 9 道闸门 `scripts/art-review.mjs` 尚未实现 | 阶段 4 |

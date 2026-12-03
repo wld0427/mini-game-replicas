@@ -37,7 +37,11 @@ cd games/starlight-bastion && node --test test/logic.test.mjs
 - `WebGPURenderer`（`three/webgpu` 入口）—— WebGPU 后端，**不可用时自动回退 WebGL2**，
   一套代码覆盖两种后端，**不需要自己写两遍**；
 - `InstancedMesh` 渲染体素（网格 32×32 = 1024 格 = 1 个 draw call）；
-- `EffectComposer` + `UnrealBloomPass` + `OutputPass` + 自定义 `ShaderPass`（暗角 / 颗粒 / 色散）；
+- 后期链用 three.js 的**节点管线**（`RenderPipeline` + `pass()` + `bloom()` + 色散 / 颗粒 / 暗角节点）——
+  **不是**经典 `EffectComposer` 链：three.js 0.187.0 的经典后期 addons 依赖
+  `WebGLRenderTarget` / `ShaderMaterial` 等**经典构建**的导出，而 `three.webgpu.js`
+  根本不导出它们 —— 实测经典链在 `WebGPURenderer` 上 import 即报错。
+  官方给 WebGPU 的后期链就是节点管线（`three/addons/tsl/display/*`）✓
 - 内置方向光 + 环境光 + 阴影贴图 + `ACESFilmicToneMapping` + `outputColorSpace`；
 - `three/addons/math/ImprovedNoise.js` 生成星云背景。
 
@@ -48,9 +52,12 @@ vendored 到 `games/starlight-bastion/assets/vendor/three/`（**禁止 CDN**，
 并写 `games/starlight-bastion/THIRD-PARTY-NOTICES.md`。
 
 **产出文件**
-- `games/starlight-bastion/assets/vendor/three/build/*.min.js` + `addons/**`
-- `games/starlight-bastion/assets/renderer.js`（场景组装 + 材质 + 后期链配置）
+- `games/starlight-bastion/assets/vendor/three/build/{three.core,three.webgpu,three.tsl}.js`
+  + `addons/tsl/display/{BloomNode,ChromaticAberrationNode,FilmNode}.js`
+  + `addons/math/ImprovedNoise.js` + `LICENSE`
+- `games/starlight-bastion/assets/renderer.js`（场景组装 + 材质 + 后期节点管线配置）
 - `games/starlight-bastion/src/render/adapter.js`（逻辑层状态 → 渲染数据，纯数据转换）
+- `games/starlight-bastion/scripts/render-backends.mjs`（后端对照冒烟）
 - `games/starlight-bastion/THIRD-PARTY-NOTICES.md`
 - `games/starlight-bastion/test/render.test.mjs`
 
@@ -67,9 +74,13 @@ cd games/starlight-bastion && node --test test/render.test.mjs && node scripts/r
 - `logic.js` 的依赖守卫断言通过：**`src/logic.js` 不 import 任何外部包**
 
 **完成标准**
-- `src/logic.js` 中不出现 `three` 或任何非相对导入（**机器断言**，不是靠自觉）
+- `src/logic.js` 与 `src/render/adapter.js` 中不出现 `three` 或任何非相对导入
+  （**机器断言**，见 `test/render.test.mjs` 的依赖守卫，不是靠自觉）
 - WebGL2 回退路径在 headless Chromium 下可运行并截图
 - 有 GPU 的环境下 WebGPU 后端可运行；无 GPU 环境自动降级且**不报错**
+  （渲染器先做**前置探针**：WebGPU 适配器是软件实现（SwiftShader / llvmpipe）时直接走 WebGL2 ——
+  那类适配器的设备会在一两秒内被丢掉，碰它只会留下一屏控制台错误；
+  即便中途掉设备，也有运行期自愈重建到 WebGL2）
 - vendored 文件版本与 `THIRD-PARTY-NOTICES.md` 一致
 
 ### 阶段 3：交互与表现层（把规则变成看得见的东西）

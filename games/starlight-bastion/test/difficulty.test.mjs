@@ -219,7 +219,10 @@ test('难度契约 三档共用同一批导出函数，且三档结局互不相�
   assert.equal(reference.state.combat.phase, 'victory');
   assert.notEqual(reference.state.combat.phase, idle.state.combat.phase);
   assert.notEqual(reference.state.core.hp > 0, idle.state.core.hp > 0);
-  assert.ok(weak.state.stats.kills < reference.state.stats.kills, '会玩的人应当比水平一般的人杀得多');
+  assert.ok(
+    reference.state.stats.maxCycles > weak.state.stats.maxCycles,
+    '会玩的人应当打出共振环（协同），水平一般的人打不出',
+  );
 });
 
 test('难度契约 模拟是确定性的：同一种子跑两遍结果完全一致', () => {

@@ -1,0 +1,508 @@
+/**
+ * 星辉堡垒 Starlight Bastion —— three.js 渲染层
+ *
+ * 技术路线（见 docs/process/依赖策略.md）：
+ *   · WebGPURenderer（`three/webgpu` 入口）—— WebGPU 后端，**不可用时自动回退 WebGL2**，
+ *     一套代码覆盖两种后端，不需要自己写两遍；
+ *   · InstancedMesh 渲染体素（32×32 = 1024 格 = 1 个 draw call）；
+ *   · 后期链用 three.js 的**节点管线**（`PostProcessing` + `pass()` + `bloom()`
+ *     + 色散 / 颗粒 / 暗角节点）—— 一条代码同时跑 WebGPU 与 WebGL2；
+ *   · ImprovedNoise 生成星云背景。
+ *
+ * 为什么用节点管线而不是经典 EffectComposer：
+ *   three.js 0.187.0 的经典后期 addons 依赖 `WebGLRenderTarget` / `ShaderMaterial`
+ *   等**经典构建**的导出，而 `three.webgpu.js` 根本不导出它们 ——
+ *   经典 EffectComposer 链在 WebGPURenderer 上跑不起来（实测：import 即报错）。
+ *   官方给 WebGPU 的后期链就是节点管线（`three/addons/tsl/display/*`）✓
+ *
+ * 铁律：**本文件不参与任何判定。** 它只把适配层给出的纯数据画出来；
+ * 「谁通电、谁死了、有没有成环」全部在 src/logic.js 里。
+ */
+
+import * as THREE from 'three/webgpu';
+import { pass, uv, smoothstep, mix, float, uniform } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
+import { film } from 'three/addons/tsl/display/FilmNode.js';
+import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
+
+import {
+  buildRenderData, visibleVoxelFingerprint,
+  SCENE_COLORS, cellToWorld, GRID_SIZE, CELL_SIZE,
+} from '../src/render/adapter.js';
+
+/** 网格最多多少个体素（32×32）。 */
+const MAX_VOXELS = GRID_SIZE * GRID_SIZE;
+/** 敌人最多同时多少个。 */
+const MAX_ENEMIES = 64;
+
+/** 固定种子的伪随机（背景星点用，不参与任何判定）。 */
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+/** 用 ImprovedNoise 生成星云底纹（RGBA DataTexture）。 */
+function makeNebulaTexture(seed) {
+  const size = 128;
+  const noise = new ImprovedNoise();
+  const data = new Uint8Array(size * size * 4);
+  const base = new THREE.Color(SCENE_COLORS.base);
+  const nebula = new THREE.Color(SCENE_COLORS.nebula);
+  const lift = new THREE.Color('#141c33');
+  const mixed = new THREE.Color();
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      let v = 0;
+      let amp = 0.5;
+      let freq = 0.035;
+      for (let o = 0; o < 4; o += 1) {
+        v += amp * noise.noise(x * freq, y * freq, seed % 17);
+        amp *= 0.5;
+        freq *= 2.1;
+      }
+      v = Math.max(0, Math.min(1, v * 1.4 + 0.18));
+      mixed.copy(lift).lerp(nebula, v * 0.62);
+      const i = (y * size + x) * 4;
+      data[i] = Math.round(mixed.r * 255);
+      data[i + 1] = Math.round(mixed.g * 255);
+      data[i + 2] = Math.round(mixed.b * 255);
+      data[i + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.needsUpdate = true;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+
+/** 战场网格贴图（Canvas 生成：一格一条细线 + 中心十字）。 */
+function makeGridTexture() {
+  const cells = GRID_SIZE;
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, size, size);
+  const step = size / cells;
+  g.strokeStyle = 'rgba(125, 141, 177, 0.30)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = 0; i <= cells; i += 1) {
+    g.moveTo(Math.round(i * step) + 0.5, 0);
+    g.lineTo(Math.round(i * step) + 0.5, size);
+    g.moveTo(0, Math.round(i * step) + 0.5);
+    g.lineTo(size, Math.round(i * step) + 0.5);
+  }
+  g.stroke();
+  g.strokeStyle = 'rgba(127, 227, 255, 0.35)';
+  g.lineWidth = 1.5;
+  g.strokeRect(size / 2 - step / 2, size / 2 - step / 2, step, step);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 星点（Points）。 */
+function makeStars(seed) {
+  const count = 420;
+  const positions = new Float32Array(count * 3);
+  const random = makeRandom(seed);
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (random() - 0.5) * 120;
+    positions[i * 3 + 1] = (random() - 0.5) * 120;
+    positions[i * 3 + 2] = 24 + random() * 40;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color: 0xdbe6ff,
+    size: 0.32,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  });
+  return new THREE.Points(geometry, material);
+}
+
+/** 等 n 帧（让渲染管线真正跑起来）。 */
+function nextFrames(n) {
+  return new Promise((resolve) => {
+    let left = n;
+    const tick = () => {
+      left -= 1;
+      if (left <= 0) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+/**
+ * WebGPU 设备是否在短时间内丢失（无 GPU 的环境里会）。
+ * @param {object} renderer
+ * @param {number} ms
+ * @returns {Promise<boolean>}
+ */
+async function deviceLostWithin(renderer, ms) {
+  const device = renderer.backend && renderer.backend.device;
+  if (!device || !device.lost) return false;
+  const lost = device.lost.then(() => true);
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(false), ms));
+  return Promise.race([lost, timeout]);
+}
+
+/**
+ * WebGPU 前置探针：**真写一次 GPU 数据**，看这条管线在本机是不是真的能用。
+ *
+ * 为什么不能只看 `navigator.gpu` 存在就上：
+ *   无 GPU 的环境（容器 / headless CI）里 `navigator.gpu` 往往存在，
+ *   但 GPU 进程一写就崩，three.js 随后报「Device Lost」并在控制台刷错误 ——
+ *   那种噪声会污染日志、让门禁的自查脚本误判。
+ *   所以先探：探不通就直接走 WebGL2，一步都不碰 WebGPU。
+ *
+ * @returns {Promise<boolean>} WebGPU 是否真的可用
+ */
+async function probeWebGPU() {
+  const gpu = globalThis.navigator && globalThis.navigator.gpu;
+  if (!gpu) return false;
+  try {
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) return false;
+    // 软件适配器（SwiftShader / llvmpipe 等）：它的 WebGPU 设备会在一两秒内被丢掉，
+    // 与其等它崩了再救，不如一开始就不碰 —— 直接走 WebGL2，画面一样出得来。
+    const info = adapter.info || {};
+    const signature = [info.architecture, info.description, info.vendor]
+      .map((v) => String(v || '').toLowerCase())
+      .join(' ');
+    if (/swiftshader|llvmpipe|lavapipe|software|basic render/.test(signature)) return false;
+    const device = await adapter.requestDevice();
+    const buffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(buffer, 0, new Float32Array([1, 2, 3, 4]));
+    await device.queue.onSubmittedWorkDone();
+    const lost = await Promise.race([
+      device.lost.then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), 600)),
+    ]);
+    return !lost;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 创建渲染器。
+ *
+ * 先探 WebGPU 能不能用；能用就走 WebGPU，**不能用就直接走 WebGL2**；
+ * 即便中途设备被丢掉，也有运行期自愈兜底。
+ * 无 GPU 环境必须照样出画面，不许白屏、不许报错。
+ *
+ * @param {HTMLCanvasElement} canvas
+ * @param {{forceWebGL?: boolean, seed?: number}} [options]
+ */
+export async function createRenderer(canvas, options = {}) {
+  const webgpuUsable = options.forceWebGL ? false : await probeWebGPU();
+  let lastError = null;
+  for (const forceWebGL of [webgpuUsable ? false : true]) {
+    if (options.forceWebGL && !forceWebGL) continue;
+    try {
+      const view = await buildRenderer(canvas, { ...options, forceWebGL });
+      view.render(0);
+      await nextFrames(2);
+      if (forceWebGL) return view;
+      const lost = await deviceLostWithin(view.renderer, 1200);
+      if (!lost) return view;
+      lastError = new Error('WebGPU 设备丢失');
+      view.dispose();
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('渲染器初始化失败');
+}
+
+/**
+ * 搭一套完整的渲染场景。
+ * @param {HTMLCanvasElement} canvas
+ * @param {{forceWebGL?: boolean, seed?: number}} options
+ */
+async function buildRenderer(canvas, options = {}) {
+  const seed = options.seed || 20261203;
+  const renderer = new THREE.WebGPURenderer({
+    canvas,
+    antialias: true,
+    forceWebGL: !!options.forceWebGL,
+  });
+  renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+  renderer.setSize(canvas.clientWidth || 640, canvas.clientHeight || 640, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  await renderer.init();
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(SCENE_COLORS.base);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
+  camera.position.set(0, -13.5, 18.5);
+  camera.lookAt(0, 0, 0);
+
+  // 光照：主光（带阴影）+ 环境光 + 半球光（天顶冷、地面暖）
+  const key = new THREE.DirectionalLight(0xfff2d8, 1.45);
+  key.position.set(14, -12, 26);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -26;
+  key.shadow.camera.right = 26;
+  key.shadow.camera.top = 26;
+  key.shadow.camera.bottom = -26;
+  key.shadow.camera.far = 90;
+  key.shadow.bias = -0.0015;
+  scene.add(key);
+  scene.add(new THREE.AmbientLight(0x4a6ea8, 0.55));
+  scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x2a1a3a, 0.45));
+
+  // 地面：星云底纹
+  const groundTex = makeNebulaTexture(seed);
+  groundTex.repeat.set(1, 1);
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(90, 90),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.98, metalness: 0.0, color: 0xc8d2f0 }),
+  );
+  ground.position.z = -0.55;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // 战场网格：让「哪 32×32 格是可以种核的地方」一眼看得清
+  const gridTex = makeGridTexture();
+  const gridPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(GRID_SIZE * CELL_SIZE, GRID_SIZE * CELL_SIZE),
+    new THREE.MeshBasicMaterial({ map: gridTex, transparent: true, depthWrite: false, opacity: 0.5 }),
+  );
+  gridPlane.position.z = -0.5;
+  scene.add(gridPlane);
+
+  // 远处淡出：给画面一点纵深
+  scene.fog = new THREE.Fog(SCENE_COLORS.base, 26, 74);
+  scene.add(makeStars(seed));
+
+  // 体素：1024 个实例 = 1 个 draw call
+  const voxelGeo = new THREE.BoxGeometry(CELL_SIZE * 0.92, CELL_SIZE * 0.92, 1);
+  voxelGeo.translate(0, 0, 0.5);
+  const voxelMat = new THREE.MeshStandardMaterial({
+    roughness: 0.42,
+    metalness: 0.16,
+    emissive: new THREE.Color(SCENE_COLORS.accent),
+    emissiveIntensity: 0.18,
+  });
+  const voxels = new THREE.InstancedMesh(voxelGeo, voxelMat, MAX_VOXELS);
+  voxels.castShadow = true;
+  voxels.receiveShadow = true;
+  voxels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  voxels.count = 0;
+  scene.add(voxels);
+
+  // 预览：半透明的预告体素
+  const previewGeo = new THREE.BoxGeometry(CELL_SIZE * 0.86, CELL_SIZE * 0.86, 0.5);
+  const previewMesh = new THREE.InstancedMesh(
+    previewGeo,
+    new THREE.MeshBasicMaterial({
+      color: SCENE_COLORS.crystal,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    }),
+    MAX_VOXELS,
+  );
+  previewMesh.count = 0;
+  scene.add(previewMesh);
+
+  // 敌人
+  const enemyGeo = new THREE.BoxGeometry(CELL_SIZE * 0.62, CELL_SIZE * 0.62, 0.62);
+  enemyGeo.translate(0, 0, 0.31);
+  const enemyMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1 });
+  const enemyMesh = new THREE.InstancedMesh(enemyGeo, enemyMat, MAX_ENEMIES);
+  enemyMesh.castShadow = true;
+  enemyMesh.count = 0;
+  scene.add(enemyMesh);
+
+  // 晶核：发光的多面体
+  const coreMesh = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.78, 0),
+    new THREE.MeshStandardMaterial({
+      color: SCENE_COLORS.crystal,
+      emissive: new THREE.Color(SCENE_COLORS.crystal),
+      emissiveIntensity: 1.5,
+      roughness: 0.15,
+      metalness: 0.35,
+    }),
+  );
+  scene.add(coreMesh);
+  const coreRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.25, 0.05, 8, 48),
+    new THREE.MeshBasicMaterial({ color: SCENE_COLORS.crystal, transparent: true, opacity: 0.55 }),
+  );
+  scene.add(coreRing);
+
+  // 后期链（节点管线）：泛光 → 色散 → 暗角 → 颗粒
+  // r187 起 PostProcessing 更名为 RenderPipeline（旧的仍可用，但会打警告）
+  const Pipeline = THREE.RenderPipeline || THREE.PostProcessing;
+  const postProcessing = new Pipeline(renderer);
+  const scenePass = pass(scene, camera);
+  const scenePassColor = scenePass.getTextureNode('output');
+  const bloomPass = bloom(scenePassColor, 0.72, 0.62, 0.72);
+  const aberration = uniform(0.0016);
+  const grain = uniform(0.045);
+  let outputNode = scenePassColor.add(bloomPass);
+  outputNode = chromaticAberration(outputNode, aberration, new THREE.Vector2(0.5, 0.5), new THREE.Vector2(1.0, 1.0));
+  const dist = uv().sub(0.5).length();
+  const vignette = smoothstep(0.18, 0.95, dist.mul(1.05)).oneMinus();
+  outputNode = outputNode.mul(mix(float(0.55), float(1.0), vignette));
+  outputNode = film(outputNode, grain);
+  postProcessing.outputNode = outputNode;
+
+  const matrix = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const position = new THREE.Vector3();
+  const color = new THREE.Color();
+
+  const state = {
+    backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl',
+    instanceCount: 0,
+    enemyCount: 0,
+    fingerprint: '',
+    data: null,
+    deviceLost: false,
+  };
+
+  // 运行期自愈：WebGPU 设备中途被丢掉时，交给上层重建（退到 WebGL2）
+  if (renderer.backend && renderer.backend.isWebGPUBackend && renderer.backend.device) {
+    renderer.backend.device.lost.then(() => {
+      state.deviceLost = true;
+    });
+  }
+
+  /** 把渲染数据刷进 GPU 实例。 */
+  function update(data) {
+    state.data = data;
+    let n = 0;
+    for (const voxel of data.voxels) {
+      if (n >= MAX_VOXELS) break;
+      const world = cellToWorld(voxel.x, voxel.y);
+      position.set(world.x, world.y, 0);
+      scale.set(1, 1, voxel.height);
+      matrix.compose(position, quat, scale);
+      voxels.setMatrixAt(n, matrix);
+      color.set(voxel.color);
+      if (!voxel.powered && voxel.type === 'turret') {
+        // 断电的炮体发暗 —— 只改颜色，不改任何判定
+        color.multiplyScalar(0.45);
+      }
+      voxels.setColorAt(n, color);
+      n += 1;
+    }
+    voxels.count = n;
+    voxels.instanceMatrix.needsUpdate = true;
+    if (voxels.instanceColor) voxels.instanceColor.needsUpdate = true;
+    state.instanceCount = n;
+
+    let e = 0;
+    for (const enemy of data.enemies) {
+      if (e >= MAX_ENEMIES) break;
+      const world = cellToWorld(enemy.x, enemy.y);
+      position.set(world.x, world.y, 0);
+      const hurt = 1 - enemy.hp / Math.max(1, enemy.maxHp);
+      scale.set(1, 1, 1 + hurt * 0.5);
+      matrix.compose(position, quat, scale);
+      enemyMesh.setMatrixAt(e, matrix);
+      enemyMesh.setColorAt(e, color.set(enemy.color));
+      e += 1;
+    }
+    enemyMesh.count = e;
+    enemyMesh.instanceMatrix.needsUpdate = true;
+    if (enemyMesh.instanceColor) enemyMesh.instanceColor.needsUpdate = true;
+    state.enemyCount = e;
+
+    let p = 0;
+    for (const cell of data.preview) {
+      if (p >= MAX_VOXELS) break;
+      const world = cellToWorld(cell.x, cell.y);
+      position.set(world.x, world.y, 0);
+      scale.set(1, 1, 1);
+      matrix.compose(position, quat, scale);
+      previewMesh.setMatrixAt(p, matrix);
+      p += 1;
+    }
+    previewMesh.count = p;
+    previewMesh.instanceMatrix.needsUpdate = true;
+
+    const coreWorld = cellToWorld(data.core.x, data.core.y);
+    coreMesh.position.set(coreWorld.x, coreWorld.y, 1.1);
+    coreRing.position.set(coreWorld.x, coreWorld.y, 0.06);
+    const hpRatio = Math.max(0, data.core.hp / Math.max(1, data.core.maxHp));
+    coreMesh.material.emissiveIntensity = 0.6 + hpRatio * 1.6;
+    coreRing.material.opacity = 0.2 + hpRatio * 0.5;
+
+    state.fingerprint = visibleVoxelFingerprint(data);
+  }
+
+  /** 渲染一帧。 */
+  function render(time) {
+    const t = time || 0;
+    const pulse = 1 + Math.sin(t * 3) * 0.04;
+    coreMesh.rotation.z = t * 0.6;
+    coreMesh.scale.setScalar(pulse);
+    coreRing.rotation.z = -t * 0.9;
+    if (state.data && state.data.resonance.active) {
+      aberration.value = 0.006;
+    } else {
+      aberration.value = 0.0016;
+    }
+    postProcessing.render();
+  }
+
+  /** 调整尺寸。 */
+  function resize(width, height) {
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+
+  return {
+    renderer,
+    scene,
+    camera,
+    postProcessing,
+    get backend() {
+      return state.backend;
+    },
+    get stats() {
+      return {
+        backend: state.backend,
+        instanceCount: state.instanceCount,
+        enemyCount: state.enemyCount,
+        fingerprint: state.fingerprint,
+        deviceLost: state.deviceLost,
+      };
+    },
+    update,
+    render,
+    resize,
+    dispose() {
+      renderer.dispose();
+    },
+  };
+}
+
+/** 把逻辑层状态直接转成渲染数据（方便页面与测试共用同一条路径）。 */
+export { buildRenderData };

@@ -41,6 +41,10 @@ async function walk(dir, out = []) {
   }
   for (const entry of entries) {
     if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') continue;
+    // vendored 第三方代码（three.js 等）不适用本仓库的代码风格规则 ——
+    // 那是上游的代码：既不该由我们改，也不该用我们的规则去判它。
+    // 第三方代码的版本与许可由各游戏的 THIRD-PARTY-NOTICES.md 负责核对。
+    if (entry.isDirectory() && entry.name === 'vendor') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) await walk(full, out);
     else out.push(full);

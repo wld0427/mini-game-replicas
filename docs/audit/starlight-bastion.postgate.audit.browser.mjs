@@ -48,7 +48,7 @@ async function newPage(opts = {}) {
   return page;
 }
 
-console.log('=== A. 首屏：能跑起来，HUD 有值，画布真的画了东西 ===');
+console.log('=== A. 首屏：能跑起来，HUD 有值，渲染层真的画了东西 ===');
 {
   const page = await newPage();
   const hud = await page.evaluate(() => ({
@@ -64,18 +64,30 @@ console.log('=== A. 首屏：能跑起来，HUD 有值，画布真的画了东�
   hud.hint.length > 0 ? ok('提示行有文案') : bad('提示行是空的');
   hud.overlayHidden ? ok('首屏没有结算遮罩') : bad('首屏就弹出了结算遮罩');
 
-  // 画布不能是一片纯色 —— 纯色说明渲染根本没跑
-  const distinct = await page.evaluate(() => {
-    const canvas = document.getElementById('field');
-    const ctx2 = canvas.getContext('2d');
-    const data = ctx2.getImageData(0, 0, canvas.width, canvas.height).data;
-    const seen = new Set();
-    for (let i = 0; i < data.length; i += 4 * 97) {
-      seen.add(data[i] + ',' + data[i + 1] + ',' + data[i + 2]);
-    }
-    return seen.size;
+  // 先种一枚核 —— 简报阶段枝干还没长出来，这时查实例数必然是 0
+  const boxA = await page.evaluate(() => {
+    const r = document.getElementById('field').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
   });
-  distinct > 20 ? ok(`画布有 ${distinct} 种颜色（不是纯色）`) : bad(`画布只有 ${distinct} 种颜色，疑似没画`);
+  await page.mouse.click(
+    boxA.left + 15.5 * (boxA.width / 32),
+    boxA.top + 16.5 * (boxA.height / 32),
+  );
+  await page.waitForTimeout(900);
+
+  // 画布不能是一片纯色 —— 纯色说明渲染根本没跑。
+  // 注意：渲染层现在是 three.js（WebGL/WebGPU），**不能**再用 getContext('2d') 读像素 ——
+  // 同一个画布只能有一个上下文，拿 2d 上下文会拿到 null。
+  // 改成两件事：渲染器自报的实例数 + 元素截图的体积（纯色图 PNG 会小得离谱）。
+  const stats = await page.evaluate(() => (window.__bastion ? window.__bastion.stats : null));
+  console.log('   渲染统计:', JSON.stringify(stats));
+  stats && stats.instanceCount > 0
+    ? ok(`渲染层报了 ${stats.instanceCount} 个体素实例（后端 ${stats.backend}）`)
+    : bad('渲染层没有报出任何体素实例');
+  const shot = await page.locator('#field').screenshot();
+  shot.length > 8000
+    ? ok(`画布截图 ${shot.length} 字节（不是纯色）`)
+    : bad(`画布截图只有 ${shot.length} 字节，画面可能是空的`);
   await page.context().close();
 }
 

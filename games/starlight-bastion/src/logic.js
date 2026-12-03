@@ -968,6 +968,7 @@ export function updateWaves(state, dt) {
       path: null,
       repathTimer: 0,
       atkTimer: 0,
+      travel: 0,
     });
     state.nextId += 1;
     state.waves.spawned += 1;
@@ -1185,9 +1186,15 @@ function updateEnemies(state, dt) {
     }
     const target = enemy.path && enemy.path.length > 0 ? enemy.path[0] : null;
     if (target && !isPlayerStructure(state, target.x, target.y)) {
-      enemy.x = target.x;
-      enemy.y = target.y;
-      enemy.path.shift();
+      // 按速度推进：speed 是「每秒几格」，走满一格才落脚
+      enemy.travel = (enemy.travel || 0) + enemy.speed * dt;
+      while (enemy.travel >= 1 && enemy.path.length > 0) {
+        const next = enemy.path.shift();
+        if (isPlayerStructure(state, next.x, next.y)) break; // 刚长出来的结构挡住了
+        enemy.x = next.x;
+        enemy.y = next.y;
+        enemy.travel -= 1;
+      }
     }
     // 贴着晶核 → 啃晶核（一次性的接触伤害）
     if (Math.abs(enemy.x - CORE_X) + Math.abs(enemy.y - CORE_Y) <= 1) {

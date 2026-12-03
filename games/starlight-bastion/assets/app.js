@@ -1,15 +1,17 @@
 /**
- * 星辉堡垒 Starlight Bastion —— 表现层（阶段 1 外壳）
+ * 星辉堡垒 Starlight Bastion —— 表现层（装配与输入）
  *
- * 本文件只做三件事：**把逻辑状态画出来**、**把玩家动作翻译成逻辑调用**、**刷新 HUD**。
+ * 本文件只做三件事：**把逻辑状态交给渲染器**、**把玩家动作翻译成逻辑调用**、**刷新 HUD**。
  * 规则一条也不在这里 —— 所有判定都在 src/logic.js。
- * 阶段 2 会把这里的 Canvas2D 换成 WebGPU / WebGL2 双路径，届时仍然读同一份逻辑状态。
+ * 真正的画面由 assets/renderer.js（three.js）负责。
  *
  * 铁律：不得在这里复刻任何规则（成环判定、共振门槛、伤害结算……），
  * 也不得把规则写进 shader —— 那会让 shader 成为规则的第二实现。
  */
 
 import * as L from '../src/logic.js';
+import { buildRenderData } from '../src/render/adapter.js';
+import { createRenderer } from './renderer.js';
 import { getStrings } from './i18n.js';
 
 /* ── DOM ────────────────────────────────────────────── */
@@ -36,9 +38,6 @@ const dom = {
   overlayAgain: el('overlay-again'),
 };
 
-const ctx = dom.field.getContext('2d');
-const CELL = dom.field.width / 32;
-
 /* ── 状态 ───────────────────────────────────────────── */
 
 const STEP = 1 / 60;
@@ -47,8 +46,10 @@ let lang = 'zh';
 let pref = 'light';
 let acc = 0;
 let last = 0;
-let bg = null;
 let toastTimer = 0;
+let view = null;
+let frozen = false;
+let rebuilding = false;
 
 /**
  * 当前语言的文案表。
@@ -56,190 +57,6 @@ let toastTimer = 0;
  * 扫 app.js —— 换成别的名字，它就扫不到这些键，键缺失会一路漏到界面上。
  */
 let s = getStrings('zh');
-
-/* ── 背景（星云 + 星点，一次性画好） ────────────────── */
-
-function paintBackground() {
-  const c = document.createElement('canvas');
-  c.width = dom.field.width;
-  c.height = dom.field.height;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, c.height);
-  grad.addColorStop(0, '#0d1428');
-  grad.addColorStop(0.55, '#101a30');
-  grad.addColorStop(1, '#070b16');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, c.width, c.height);
-
-  // 星云：几团低透明度的紫雾
-  let seed = 20261203;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  for (let i = 0; i < 7; i += 1) {
-    const x = rnd() * c.width;
-    const y = rnd() * c.height;
-    const r = 60 + rnd() * 150;
-    const blob = g.createRadialGradient(x, y, 0, x, y, r);
-    blob.addColorStop(0, 'rgba(107, 63, 160, 0.20)');
-    blob.addColorStop(1, 'rgba(107, 63, 160, 0)');
-    g.fillStyle = blob;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-  // 星点
-  for (let i = 0; i < 160; i += 1) {
-    const x = rnd() * c.width;
-    const y = rnd() * c.height;
-    const a = 0.15 + rnd() * 0.5;
-    g.fillStyle = 'rgba(219, 230, 255, ' + a.toFixed(2) + ')';
-    g.fillRect(x, y, 1.4, 1.4);
-  }
-  bg = c;
-}
-
-/* ── 绘制 ───────────────────────────────────────────── */
-
-function cellToPx(x, y) {
-  return [x * CELL, y * CELL];
-}
-
-function draw() {
-  ctx.drawImage(bg, 0, 0);
-  if (!state) return;
-
-  // 网格底纹
-  ctx.strokeStyle = 'rgba(125, 141, 177, 0.07)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let i = 1; i < 32; i += 1) {
-    ctx.moveTo(i * CELL, 0);
-    ctx.lineTo(i * CELL, dom.field.height);
-    ctx.moveTo(0, i * CELL);
-    ctx.lineTo(dom.field.width, i * CELL);
-  }
-  ctx.stroke();
-
-  // 矿脉（岩体）
-  for (const vein of state.veins) {
-    const [x, y] = cellToPx(vein.x, vein.y);
-    ctx.fillStyle = '#46506b';
-    ctx.fillRect(x + 3, y + 3, CELL - 6, CELL - 6);
-    ctx.fillStyle = 'rgba(219, 230, 255, 0.10)';
-    ctx.fillRect(x + 3, y + 3, CELL - 6, 2);
-  }
-
-  // 残骸
-  for (const voxel of state.voxels.values()) {
-    if (voxel.type !== 'debris') continue;
-    const [x, y] = cellToPx(voxel.x, voxel.y);
-    ctx.fillStyle = 'rgba(70, 80, 107, 0.5)';
-    ctx.fillRect(x + 6, y + 6, CELL - 12, CELL - 12);
-  }
-
-  // 生长预览
-  if (state.combat.phase === 'briefing') {
-    const preview = L.previewGrowth(state);
-    ctx.fillStyle = 'rgba(127, 227, 255, 0.16)';
-    for (const cell of preview.cells) {
-      const [x, y] = cellToPx(cell.x, cell.y);
-      ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
-    }
-  }
-
-  // 枝干：带明暗的线段（主光在上方，边缘光在右）
-  for (const branch of state.branches) {
-    if (branch.kind === 'contact') continue;
-    const [x1, y1] = cellToPx(branch.from.x + 0.5, branch.from.y + 0.5);
-    const [x2, y2] = cellToPx(branch.to.x + 0.5, branch.to.y + 0.5);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
-    ctx.lineWidth = CELL * 0.62;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.strokeStyle = branch.isTip ? '#ffd166' : 'rgba(255, 209, 102, 0.55)';
-    ctx.lineWidth = CELL * 0.3;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    // 顶部高光
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1 - 2);
-    ctx.lineTo(x2, y2 - 2);
-    ctx.stroke();
-  }
-
-  // 炮体
-  for (const voxel of state.voxels.values()) {
-    if (voxel.type !== 'turret') continue;
-    const [x, y] = cellToPx(voxel.x, voxel.y);
-    const live = state.energy.connected.has(voxel.y * 32 + voxel.x);
-    const glow = ctx.createRadialGradient(x + CELL / 2, y + CELL / 2, 1, x + CELL / 2, y + CELL / 2, CELL * 0.8);
-    glow.addColorStop(0, live ? 'rgba(127, 227, 255, 0.55)' : 'rgba(70, 80, 107, 0.4)');
-    glow.addColorStop(1, 'rgba(127, 227, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - CELL * 0.3, y - CELL * 0.3, CELL * 1.6, CELL * 1.6);
-    ctx.fillStyle = live ? '#7fe3ff' : '#46506b';
-    ctx.beginPath();
-    ctx.arc(x + CELL / 2, y + CELL / 2, CELL * 0.22, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 晶核
-  {
-    const [x, y] = cellToPx(state.core.x, state.core.y);
-    const pulse = 0.5 + 0.5 * Math.sin(state.time * 3);
-    const glow = ctx.createRadialGradient(x + CELL / 2, y + CELL / 2, 2, x + CELL / 2, y + CELL / 2, CELL * 2.2);
-    glow.addColorStop(0, 'rgba(127, 227, 255, ' + (0.5 + pulse * 0.3).toFixed(2) + ')');
-    glow.addColorStop(1, 'rgba(127, 227, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - CELL * 1.6, y - CELL * 1.6, CELL * 4.2, CELL * 4.2);
-    ctx.fillStyle = '#7fe3ff';
-    ctx.beginPath();
-    ctx.arc(x + CELL / 2, y + CELL / 2, CELL * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(127, 227, 255, 0.5)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x + CELL / 2, y + CELL / 2, CELL * (0.6 + pulse * 0.12), 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // 敌人
-  for (const enemy of state.enemies) {
-    const [x, y] = cellToPx(enemy.x, enemy.y);
-    const hurt = enemy.hp / enemy.maxHp;
-    ctx.fillStyle = enemy.type === 'brute' ? '#ff9f6b' : '#ff6b6b';
-    ctx.fillRect(x + 4, y + 4, CELL - 8, CELL - 8);
-    ctx.fillStyle = 'rgba(7, 11, 22, 0.45)';
-    ctx.fillRect(x + 4, y + CELL - 9, (CELL - 8) * hurt, 3);
-  }
-
-  // 共振：整屏提亮 + 边缘光
-  if (state.combat.subPhase === 'resonance') {
-    const a = Math.min(1, state.combat.resonanceTimer / 0.6);
-    ctx.fillStyle = 'rgba(127, 227, 255, ' + (a * 0.18).toFixed(3) + ')';
-    ctx.fillRect(0, 0, dom.field.width, dom.field.height);
-    ctx.strokeStyle = 'rgba(127, 227, 255, ' + (a * 0.5).toFixed(3) + ')';
-    ctx.lineWidth = 2;
-    for (const branch of state.branches) {
-      if (branch.kind === 'contact') continue;
-      const [x1, y1] = cellToPx(branch.from.x + 0.5, branch.from.y + 0.5);
-      const [x2, y2] = cellToPx(branch.to.x + 0.5, branch.to.y + 0.5);
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-  }
-}
 
 /* ── HUD ────────────────────────────────────────────── */
 
@@ -366,8 +183,8 @@ dom.prefs.addEventListener('click', (event) => {
     other.classList.toggle('is-active', other === btn);
   }
   if (state && state.seeds.length > 0) {
-    const last = state.seeds[state.seeds.length - 1];
-    L.setSeedPreference(state, last.id, pref);
+    const lastSeed = state.seeds[state.seeds.length - 1];
+    L.setSeedPreference(state, lastSeed.id, pref);
   }
   updateHud();
 });
@@ -410,7 +227,7 @@ function frame(now) {
 
   while (acc >= STEP) {
     acc -= STEP;
-    if (state) L.advance(state, STEP);
+    if (state && !frozen) L.advance(state, STEP);
   }
 
   if (toastTimer > 0) {
@@ -418,9 +235,34 @@ function frame(now) {
     if (toastTimer <= 0) dom.toast.classList.remove('is-on');
   }
 
-  draw();
+  if (view && state) {
+    if (view.stats && view.stats.deviceLost) {
+      // WebGPU 设备中途被丢掉 → 重建到 WebGL2，画面不能停在这里
+      rebuildWebGL();
+    } else {
+      view.update(buildRenderData(state));
+      view.render(state.time);
+    }
+  }
+
   updateHud();
   requestAnimationFrame(frame);
+}
+
+/** WebGPU 设备掉了 → 重建渲染器并退到 WebGL2。 */
+async function rebuildWebGL() {
+  if (rebuilding) return;
+  rebuilding = true;
+  try {
+    if (view) view.dispose();
+    view = await createRenderer(dom.field, { forceWebGL: true, seed: 20261203 });
+    const rect = dom.field.getBoundingClientRect();
+    view.resize(Math.round(rect.width), Math.round(rect.height));
+  } catch (err) {
+    view = null;
+    dom.hint.textContent = String(err && err.message ? err.message : err);
+  }
+  rebuilding = false;
 }
 
 function newGame() {
@@ -429,17 +271,59 @@ function newGame() {
   dom.overlay.hidden = true;
 }
 
-paintBackground();
-applyStrings();
-newGame();
-updateHud();
-requestAnimationFrame(frame);
+/* ── 启动 ───────────────────────────────────────────── */
 
-/**
- * 只读钩子：给过门禁后的浏览器自查脚本用。
- * 自查脚本要核对「界面显示的数」与「逻辑状态里的数」是不是同一个 ——
- * 没有这个钩子，那类断言就只能读界面，读不到真相。
- */
-Object.defineProperty(window, '__bastion', {
-  get: () => ({ state, lang, pref }),
-});
+async function main() {
+  applyStrings();
+  newGame();
+  updateHud();
+
+  // ?backend=webgl 可以强制走 WebGL2 回退路径（后端对照测试用）
+  const params = new URLSearchParams(globalThis.location.search);
+  const forceWebGL = params.get('backend') === 'webgl';
+
+  try {
+    view = await createRenderer(dom.field, { forceWebGL, seed: 20261203 });
+  } catch (err) {
+    // 渲染器起不来（没 GPU、没 WebGL2）也不能让页面变成白屏：
+    // 逻辑层照常跑，HUD 照常刷新，只是没有画面。
+    view = null;
+    dom.hint.textContent = String(err && err.message ? err.message : err);
+  }
+
+  const resize = () => {
+    if (!view) return;
+    const rect = dom.field.getBoundingClientRect();
+    view.resize(Math.round(rect.width), Math.round(rect.height));
+  };
+  globalThis.addEventListener('resize', resize);
+  resize();
+
+  requestAnimationFrame(frame);
+
+  /**
+   * 只读钩子：给过门禁后的浏览器自查脚本与后端对照测试用。
+   * 自查脚本要核对「界面显示的数」与「逻辑状态里的数」是不是同一个 ——
+   * 没有这个钩子，那类断言就只能读界面，读不到真相。
+   */
+  Object.defineProperty(window, '__bastion', {
+    get: () => ({
+      state,
+      lang,
+      pref,
+      backend: view ? view.backend : 'none',
+      stats: view ? view.stats : null,
+      /** 冻结在指定局面上（后端对照测试要用同一份状态画两遍） */
+      freeze(next) {
+        state = next;
+        frozen = true;
+        updateHud();
+      },
+      thaw() {
+        frozen = false;
+      },
+    }),
+  });
+}
+
+main();

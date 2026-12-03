@@ -43,7 +43,7 @@
 
 | # | 游戏 | 参考 slug | 玩法内核 | 目录 | 立项 | 设计 | 计划 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://53jzk9lrzufl9.space.mcode.cn | **开发中**（阶段 1 已完成） |
+| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://53jzk9lrzufl9.space.mcode.cn | **开发中**（阶段 2 已完成） |
 
 > 三份文档已通过 `node scripts/design-review.mjs games/starlight-bastion`（EXIT=0）。
 >
@@ -63,6 +63,34 @@
 >   ③ 生长窗口关闭时未用尽的能量要散逸，否则「生长幂等」这条不变量不成立。
 > - 下一轮：**阶段 2 渲染层双路径**（L3 WebGPU 主 + L2 WebGL2 回退，共用同一份逻辑状态，
 >   含「两条路径可见体素集合一致」的对照测试）。
+>
+> **2026-12-03 阶段 2 已完成**（three.js 渲染层），门禁 `node scripts/gate.mjs` → `GATE_EXIT=0`。
+>
+> - 交付：`assets/vendor/three/`（three.js **0.187.0** vendored 本地，import map 引入，**零打包器**、
+>   **零 CDN**）+ `assets/renderer.js`（场景组装 + 后期节点管线）
+>   + `src/render/adapter.js`（逻辑状态 → 渲染数据，**纯数据转换**）
+>   + `test/render.test.mjs`（15 条）+ `scripts/render-backends.mjs`（后端对照冒烟）
+>   + `THIRD-PARTY-NOTICES.md`
+> - 后端对照：`node scripts/render-backends.mjs` → **BACKENDS_OK** —— 两条路径渲染同一份状态，
+>   **可见体素集合逐项一致**（指纹逐字相同）、实例数一致、截图 229 KB（不是纯色）
+> - 依赖守卫（机器断言）：`src/logic.js` / `src/render/adapter.js` **不 import 任何外部包**
+>
+> **阶段 2 撞出的三件事（都写进文档了）**
+> ① **计划里的经典 EffectComposer 链在 three.js 0.187.0 上跑不起来** ——
+>    经典后期 addons 从 `three` 导入 `WebGLRenderTarget` / `ShaderMaterial` / `UniformsUtils`，
+>    而 `three.webgpu.js` 根本不导出它们，import 即报错。
+>    官方给 WebGPU 的后期链是**节点管线**（`RenderPipeline` + `pass()` + `three/addons/tsl/display/*`），
+>    一条代码同时覆盖 WebGPU 与 WebGL2 回退 —— 正好是技术路线要的那件事。
+>    已同步修正 `docs/process/依赖策略.md` 与本轮 `docs/plan.md`。
+> ② **本机没有能用的 WebGPU**：适配器是软件实现（SwiftShader），设备 1~2 秒内必掉。
+>    渲染层加了**前置探针**（识别软件适配器就直接走 WebGL2）+ 运行期设备丢失自愈 ——
+>    否则页面上会刷一屏 WebGPU 错误，门禁的自查脚本会被误判。
+> ③ **敌人速度此前根本没生效**（每帧走一整格 = 10 格/秒），波次因此秒完。
+>    修掉后难度整体塌了三档全胜，遂重新标定（敌人更快更厚、伤害更高、炮体更弱），
+>    三档契约重新成立：参考路线带 15 环通关 / 弱化路线零环勉强守住 / 挂机路线第 3 波归零。
+>
+> - 下一轮：**阶段 3 交互与表现层**（输入、悬停信息、冷却环、共振演出、结算面板接线、程序化音频），
+>   并把 `ESLint` 接进门禁（当前仓库的 `gate.mjs` 还没有这道，`package.json` 也无 eslint 依赖 —— 本轮按仓库实际状态走）。
 >
 > **技术路线**：L3 WebGPU 主路径 + L2 WebGL2 回退，共用同一份 `src/logic.js` 状态。
 > **核心机制**：Signature Twist「堡垒不是建造出来的，是生长出来的」；
