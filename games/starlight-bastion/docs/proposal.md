@@ -139,7 +139,10 @@
 
 ## 表现力
 
-> 技术路线：**L3（WebGPU 为主）+ L2（WebGL2 回退）双路径**，共用同一份逻辑层状态。
+> 技术路线：**three.js 0.187.0（vendored 本地，MIT）** ——
+> `WebGPURenderer`（WebGPU 后端 + 自动回退 WebGL2）、`InstancedMesh` 渲染体素、
+> `EffectComposer + UnrealBloomPass + OutputPass` 后期链。
+> **规则层零依赖**：`src/logic.js` 不 import 任何外部包。详见 `docs/process/依赖策略.md`。
 > 详见 `docs/process/美术表现力基线.md` 第三节。
 
 **视觉**

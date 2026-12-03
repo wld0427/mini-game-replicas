@@ -30,36 +30,47 @@ cd games/starlight-bastion && node --test test/logic.test.mjs
 - 三档难度契约的模拟脚本跑通且共用同一批导出函数
 - 用例总数 ≥ 60
 
-### 阶段 2：渲染层双路径（WebGPU 主 + WebGL2 回退）
+### 阶段 2：渲染层（three.js 前沿实现，不自造轮子）
 
 **做什么**
-从同一份逻辑状态出发，实现两条渲染路径：
-L3 = WebGPU（compute 驱动的体素网格化 + 实例化 + WGSL 后期链）；
-L2 = WebGL2（贪心网格合并 + 片元着色器 + 手写 bloom）。
-另实现逻辑层状态 → 渲染状态的适配层（`src/render/adapter.js`），
-保证两条路径读的是同一份数据。
+用 **three.js 0.187.0** 实现渲染层：
+- `WebGPURenderer`（`three/webgpu` 入口）—— WebGPU 后端，**不可用时自动回退 WebGL2**，
+  一套代码覆盖两种后端，**不需要自己写两遍**；
+- `InstancedMesh` 渲染体素（网格 32×32 = 1024 格 = 1 个 draw call）；
+- `EffectComposer` + `UnrealBloomPass` + `OutputPass` + 自定义 `ShaderPass`（暗角 / 颗粒 / 色散）；
+- 内置方向光 + 环境光 + 阴影贴图 + `ACESFilmicToneMapping` + `outputColorSpace`；
+- `three/addons/math/ImprovedNoise.js` 生成星云背景。
+
+**入库方式**
+vendored 到 `games/starlight-bastion/assets/vendor/three/`（**禁止 CDN**，
+`scripts/review.mjs` 的 `external-dep` 规则会判失败），用 **import map** 引入，
+**不需要打包器**（three.js 原生 ESM）。版本精确固定 `0.187.0`，
+并写 `games/starlight-bastion/THIRD-PARTY-NOTICES.md`。
 
 **产出文件**
-- `games/starlight-bastion/assets/renderer-webgpu.js` + `shaders/*.wgsl`
-- `games/starlight-bastion/assets/renderer-webgl2.js` + `shaders/*.glsl`
-- `games/starlight-bastion/src/render/adapter.js`
+- `games/starlight-bastion/assets/vendor/three/build/*.min.js` + `addons/**`
+- `games/starlight-bastion/assets/renderer.js`（场景组装 + 材质 + 后期链配置）
+- `games/starlight-bastion/src/render/adapter.js`（逻辑层状态 → 渲染数据，纯数据转换）
+- `games/starlight-bastion/THIRD-PARTY-NOTICES.md`
 - `games/starlight-bastion/test/render.test.mjs`
 
 **验收命令**
 
 ```bash
-cd games/starlight-bastion && node --test test/render.test.mjs && node scripts/render-parity.mjs
+cd games/starlight-bastion && node --test test/render.test.mjs && node scripts/render-backends.mjs
 ```
 
 **期望输出**
 - 渲染测试全绿
-- `render-parity` 脚本对同一份状态分别走两条路径，比对产出的体素集合与可见性，
-  报告 `PARITY_OK`（两条路径的可见体素数完全一致）
+- `render-backends` 在 **WebGPU 后端**与 **WebGL2 回退后端**各跑一遍渲染冒烟，
+  报告 `BACKENDS_OK`（两个后端都能出画面，且可见体素集合一致）
+- `logic.js` 的依赖守卫断言通过：**`src/logic.js` 不 import 任何外部包**
 
 **完成标准**
-- `src/logic.js` 中不出现任何渲染调用（反向断言由 `scripts/art-review.mjs` 检查）
-- WebGL2 路径在 headless Chromium 下可运行并截图
-- WebGPU 路径在有 GPU 的环境下可运行；在无 GPU 环境下降级为 L2 且**不报错**
+- `src/logic.js` 中不出现 `three` 或任何非相对导入（**机器断言**，不是靠自觉）
+- WebGL2 回退路径在 headless Chromium 下可运行并截图
+- 有 GPU 的环境下 WebGPU 后端可运行；无 GPU 环境自动降级且**不报错**
+- vendored 文件版本与 `THIRD-PARTY-NOTICES.md` 一致
 
 ### 阶段 3：交互与表现层（把规则变成看得见的东西）
 

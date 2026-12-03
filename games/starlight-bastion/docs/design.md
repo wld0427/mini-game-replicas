@@ -80,6 +80,10 @@ combat
 }
 ```
 
+**渲染边界**：以上结构是 three.js 唯一能看到的东西。
+渲染层（`assets/renderer.js`）读这份状态、画出画面，**不产生任何规则判定**；
+`src/logic.js` **不 import three.js 或任何外部包**。
+
 **关键不变量**
 1. 生长幂等：无能量输入时 `stepGrowth(stepGrowth(S)) === stepGrowth(S)`
 2. 能量只在**连通分量**内流动：删除一条枝干后，该枝下游体素当轮即断电
