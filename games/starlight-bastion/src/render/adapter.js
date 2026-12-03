@@ -17,6 +17,7 @@ export const VOXEL_COLORS = {
   nucleus: '#ffd166',
   branch: '#e8a33d',
   turret: '#7fe3ff',
+  turretDark: '#2b4a63',
   vein: '#46506b',
   debris: '#39415c',
 };
@@ -84,14 +85,17 @@ export function voxelHeight(type) {
 export function buildRenderData(state) {
   const voxels = [];
   for (const voxel of state.voxels.values()) {
+    const powered = state.energy.connected.has(voxel.y * GRID_SIZE + voxel.x);
+    // 断电的炮体单列一种类型：渲染层按类型分网格，它需要不同的颜色
+    const type = voxel.type === 'turret' && !powered ? 'turretDark' : voxel.type;
     voxels.push({
       id: voxel.id,
-      type: voxel.type,
+      type,
       x: voxel.x,
       y: voxel.y,
-      color: VOXEL_COLORS[voxel.type] || VOXEL_COLORS.branch,
+      color: VOXEL_COLORS[type] || VOXEL_COLORS.branch,
       height: voxelHeight(voxel.type),
-      powered: state.energy.connected.has(voxel.y * GRID_SIZE + voxel.x),
+      powered,
     });
   }
   // 绘制顺序：先地面级的（vein/debris/branch），再炮体与晶核，最后晶核压轴

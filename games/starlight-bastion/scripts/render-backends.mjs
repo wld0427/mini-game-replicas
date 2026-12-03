@@ -77,7 +77,14 @@ async function probe(query) {
       gpuAvailable: !!navigator.gpu,
     };
   });
-  const shot = await page.locator('#field').screenshot();
+  // 整页截图 + 裁剪：画布每帧重绘，元素截图会等不到稳定帧
+  const box = await page.evaluate(() => {
+    const r = document.getElementById('field').getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height };
+  });
+  await page.evaluate(() => window.__bastion.pauseRender(true));
+  const shot = await page.screenshot({ clip: box, timeout: 15000 });
+  await page.evaluate(() => window.__bastion.pauseRender(false));
   await page.close();
   return { info, errs, shotSize: shot.length };
 }

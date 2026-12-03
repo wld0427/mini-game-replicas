@@ -235,6 +235,18 @@ test('F-003 一个核都没有时生长轮什么也不长', () => {
   assert.equal(liveVoxels(s), 0);
 });
 
+test('F-003 什么都没长出来时不消耗能量（简报阶段空转不能把初始能量烧光）', () => {
+  const s = L.createGame({ seed: 313 });
+  const energy = s.core.energy;
+  // 空转几轮（玩家还没种核）
+  for (let i = 0; i < 3; i += 1) L.stepGrowth(s);
+  assert.equal(s.core.energy, energy, '没有长出任何东西就不该扣能量');
+  // 种下核之后必须能真的长起来
+  L.plantSeed(s, 15, 16, 'light');
+  const grown = L.stepGrowth(s);
+  assert.ok(grown.count > 0, '种核后应当能长出枝干');
+});
+
 test('F-003 生长轮推进次数会被记录', () => {
   const s = L.createGame({ seed: 304 });
   L.plantSeed(s, 15, 16, 'light');

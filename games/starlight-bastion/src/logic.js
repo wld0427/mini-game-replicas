@@ -462,7 +462,10 @@ export function stepGrowth(state) {
       added.push({ x: cell.x, y: cell.y, type: cell.type });
     }
   }
-  state.core.energy = 0; // 窗口关闭：未用尽的能量散逸，不留存（生长幂等的前提）
+  // 窗口关闭：未用尽的能量散逸、不留存（生长幂等的前提）。
+  // 但**什么都没长出来时不能烧能量** —— 简报阶段玩家还没种核，
+  // 生长轮会空转几次；那一烧就把初始能量烧光了，玩家种下核时堡垒再也长不出来。
+  if (added.length > 0) state.core.energy = 0;
   state.energy.bound = countBoundVoxels(state);
   state.stats.growthRounds += 1;
   return { added, count: added.length };

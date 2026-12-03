@@ -28,7 +28,7 @@ import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 import {
   buildRenderData, visibleVoxelFingerprint,
-  SCENE_COLORS, cellToWorld, GRID_SIZE, CELL_SIZE,
+  SCENE_COLORS, VOXEL_COLORS, ENEMY_COLORS, cellToWorld, GRID_SIZE, CELL_SIZE,
 } from '../src/render/adapter.js';
 
 /** 网格最多多少个体素（32×32）。 */
@@ -238,6 +238,9 @@ async function buildRenderer(canvas, options = {}) {
     canvas,
     antialias: true,
     forceWebGL: !!options.forceWebGL,
+    // 保留绘制缓冲：这样外部可以用 drawImage 从画布取样做「画面不是纯色」的检查
+    // （无头软件渲染下截图常常等不到稳定帧，取样更硬也更稳）。
+    preserveDrawingBuffer: true,
   });
   renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   renderer.setSize(canvas.clientWidth || 640, canvas.clientHeight || 640, false);
@@ -251,9 +254,14 @@ async function buildRenderer(canvas, options = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_COLORS.base);
 
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 300);
-  camera.position.set(0, -13.5, 18.5);
-  camera.lookAt(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 300);
+  // 场景的「上」是 +z，而 three.js 相机的默认 up 是 (0,1,0) ——
+  // 不改的话相机会侧躺，画面上下翻转，**点击映射到对面格子**（玩家会完全摸不着头脑）。
+  camera.up.set(0, 0, 1);
+  // 机位：俯角要大一点 —— 晶核、敌人入口（左侧）与生长区必须**都在画面里**,
+  // 否则玩家想点的地方点不到（实测这一组能把 8 个关键格全部框住）。
+  camera.position.set(0, -13, 36);
+  camera.lookAt(0, -2, 0);
 
   // 光照：主光（带阴影）+ 环境光 + 半球光（天顶冷、地面暖）
   const key = new THREE.DirectionalLight(0xfff2d8, 1.45);
@@ -294,21 +302,38 @@ async function buildRenderer(canvas, options = {}) {
   scene.fog = new THREE.Fog(SCENE_COLORS.base, 26, 74);
   scene.add(makeStars(seed));
 
-  // 体素：1024 个实例 = 1 个 draw call
+  // 体素：**按类型分实例网格**。
+  // 为什么不用一个网格 + instanceColor：three.js 0.187 的 WebGPU 节点路径
+  // 并没有真正实现 instanceColor（'instanceColorStart' 属性无人创建），
+  // 结果是整座堡垒一个颜色。按类型分网格，每个网格用自己的材质色，
+  // 两个后端都稳，draw call 也只多几个。
   const voxelGeo = new THREE.BoxGeometry(CELL_SIZE * 0.92, CELL_SIZE * 0.92, 1);
   voxelGeo.translate(0, 0, 0.5);
-  const voxelMat = new THREE.MeshStandardMaterial({
-    roughness: 0.42,
-    metalness: 0.16,
-    emissive: new THREE.Color(SCENE_COLORS.accent),
-    emissiveIntensity: 0.18,
-  });
-  const voxels = new THREE.InstancedMesh(voxelGeo, voxelMat, MAX_VOXELS);
-  voxels.castShadow = true;
-  voxels.receiveShadow = true;
-  voxels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  voxels.count = 0;
-  scene.add(voxels);
+  const VOXEL_MESH_DEFS = [
+    { key: 'nucleus', color: VOXEL_COLORS.nucleus, emissive: 0.22 },
+    { key: 'branch', color: VOXEL_COLORS.branch, emissive: 0.08 },
+    { key: 'turret', color: VOXEL_COLORS.turret, emissive: 0.35 },
+    { key: 'turretDark', color: VOXEL_COLORS.turretDark, emissive: 0.02 },
+    { key: 'vein', color: VOXEL_COLORS.vein, emissive: 0.0 },
+    { key: 'debris', color: VOXEL_COLORS.debris, emissive: 0.0 },
+  ];
+  const voxelMeshes = new Map();
+  for (const def of VOXEL_MESH_DEFS) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(def.color),
+      roughness: def.key === 'vein' || def.key === 'debris' ? 0.95 : 0.42,
+      metalness: def.key === 'vein' || def.key === 'debris' ? 0.0 : 0.16,
+      emissive: new THREE.Color(def.color),
+      emissiveIntensity: def.emissive,
+    });
+    const mesh = new THREE.InstancedMesh(voxelGeo, mat, MAX_VOXELS);
+    mesh.castShadow = def.key !== 'vein' && def.key !== 'debris';
+    mesh.receiveShadow = true;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.count = 0;
+    scene.add(mesh);
+    voxelMeshes.set(def.key, mesh);
+  }
 
   // 预览：半透明的预告体素
   const previewGeo = new THREE.BoxGeometry(CELL_SIZE * 0.86, CELL_SIZE * 0.86, 0.5);
@@ -325,14 +350,21 @@ async function buildRenderer(canvas, options = {}) {
   previewMesh.count = 0;
   scene.add(previewMesh);
 
-  // 敌人
+  // 敌人：同样按类型分网格
   const enemyGeo = new THREE.BoxGeometry(CELL_SIZE * 0.62, CELL_SIZE * 0.62, 0.62);
   enemyGeo.translate(0, 0, 0.31);
-  const enemyMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.1 });
-  const enemyMesh = new THREE.InstancedMesh(enemyGeo, enemyMat, MAX_ENEMIES);
-  enemyMesh.castShadow = true;
-  enemyMesh.count = 0;
-  scene.add(enemyMesh);
+  const enemyMeshes = new Map();
+  for (const [type, color] of Object.entries(ENEMY_COLORS)) {
+    const mesh = new THREE.InstancedMesh(
+      enemyGeo,
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.45, metalness: 0.1, emissive: new THREE.Color(color), emissiveIntensity: 0.12 }),
+      MAX_ENEMIES,
+    );
+    mesh.castShadow = true;
+    mesh.count = 0;
+    scene.add(mesh);
+    enemyMeshes.set(type, mesh);
+  }
 
   // 晶核：发光的多面体
   const coreMesh = new THREE.Mesh(
@@ -369,6 +401,83 @@ async function buildRenderer(canvas, options = {}) {
   outputNode = film(outputNode, grain);
   postProcessing.outputNode = outputNode;
 
+  // 拾取：屏幕坐标 → 格坐标。
+  // 相机是**斜俯视透视**，所以不能用「矩形宽高 ÷ 32」那种线性换算 ——
+  // 那样点到的格子会整体偏掉（点左下角可能落到右上角去）。
+  // 正确做法是把指针变成射线，与 z=0 的地面平面求交，再换算成格坐标。
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const hitPoint = new THREE.Vector3();
+
+  /**
+   * 屏幕坐标 → 网格格坐标。
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{x: number, y: number}|null}
+   */
+  /** 射线命中地面平面的世界坐标（调试与测试用）。 */
+  function pickWorld(clientX, clientY) {
+    camera.updateMatrixWorld();
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const point = new THREE.Vector3();
+    if (!raycaster.ray.intersectPlane(groundPlane, point)) return null;
+    return { x: point.x, y: point.y, z: point.z };
+  }
+
+  function pickCell(clientX, clientY) {
+    // 相机矩阵必须是最新的：投影用 matrixWorldInverse、射线用 matrixWorld，
+    // 两者只要有一份没刷新，点到的格子就会整体偏掉（投影和拾取对不上）。
+    camera.updateMatrixWorld();
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    if (!raycaster.ray.intersectPlane(groundPlane, hitPoint)) return null;
+    // 用 round 而不是 floor：格心正好落在整数值上，floor 会因 -1e-16 的浮点残渣
+    // 把每一格都判成上一行 —— 玩家点哪儿都偏一行。格子边界在半整数上，round 才对。
+    const gx = Math.round(hitPoint.x + GRID_SIZE / 2);
+    const gy = Math.round(hitPoint.y + GRID_SIZE / 2);
+    if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return null;
+    return { x: gx, y: gy };
+  }
+
+  /** 某个格子的世界坐标投影到屏幕像素（测试与引导线用）。 */
+  function projectCell(x, y) {
+    camera.updateMatrixWorld();
+    const rect = canvas.getBoundingClientRect();
+    const world = cellToWorld(x, y);
+    const point = new THREE.Vector3(world.x, world.y, 0).project(camera);
+    return {
+      x: rect.left + ((point.x + 1) / 2) * rect.width,
+      y: rect.top + ((1 - point.y) / 2) * rect.height,
+    };
+  }
+
+  // 悬停高亮：告诉玩家「我现在指的是哪一格」
+  const hoverMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.40, 0.48, 4),
+    new THREE.MeshBasicMaterial({ color: SCENE_COLORS.crystal, transparent: true, opacity: 0.7, depthWrite: false }),
+  );
+  hoverMesh.rotation.z = Math.PI / 4;
+  hoverMesh.position.z = 0.06;
+  hoverMesh.visible = false;
+  scene.add(hoverMesh);
+
+  // 焦点环：刚拧过的枝干末端，环的大小随冷却收缩
+  const focusMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.52, 0.60, 4),
+    new THREE.MeshBasicMaterial({ color: SCENE_COLORS.accent, transparent: true, opacity: 0.9, depthWrite: false }),
+  );
+  focusMesh.rotation.z = Math.PI / 4;
+  focusMesh.position.z = 0.08;
+  focusMesh.visible = false;
+  scene.add(focusMesh);
+
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3();
@@ -391,45 +500,58 @@ async function buildRenderer(canvas, options = {}) {
     });
   }
 
-  /** 把渲染数据刷进 GPU 实例。 */
+  /** 把渲染数据刷进 GPU 实例（按类型分组，每个类型一个实例网格）。 */
   function update(data) {
     state.data = data;
-    let n = 0;
+    const buckets = new Map();
     for (const voxel of data.voxels) {
-      if (n >= MAX_VOXELS) break;
-      const world = cellToWorld(voxel.x, voxel.y);
-      position.set(world.x, world.y, 0);
-      scale.set(1, 1, voxel.height);
-      matrix.compose(position, quat, scale);
-      voxels.setMatrixAt(n, matrix);
-      color.set(voxel.color);
-      if (!voxel.powered && voxel.type === 'turret') {
-        // 断电的炮体发暗 —— 只改颜色，不改任何判定
-        color.multiplyScalar(0.45);
-      }
-      voxels.setColorAt(n, color);
-      n += 1;
+      if (!buckets.has(voxel.type)) buckets.set(voxel.type, []);
+      buckets.get(voxel.type).push(voxel);
     }
-    voxels.count = n;
-    voxels.instanceMatrix.needsUpdate = true;
-    if (voxels.instanceColor) voxels.instanceColor.needsUpdate = true;
+    let n = 0;
+    for (const [type, list] of buckets) {
+      const mesh = voxelMeshes.get(type);
+      if (!mesh) continue;
+      let i = 0;
+      for (const voxel of list) {
+        if (i >= MAX_VOXELS) break;
+        const world = cellToWorld(voxel.x, voxel.y);
+        position.set(world.x, world.y, 0);
+        scale.set(1, 1, voxel.height);
+        matrix.compose(position, quat, scale);
+        mesh.setMatrixAt(i, matrix);
+        i += 1;
+        n += 1;
+      }
+      mesh.count = i;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     state.instanceCount = n;
 
-    let e = 0;
+    const enemyBuckets = new Map();
     for (const enemy of data.enemies) {
-      if (e >= MAX_ENEMIES) break;
-      const world = cellToWorld(enemy.x, enemy.y);
-      position.set(world.x, world.y, 0);
-      const hurt = 1 - enemy.hp / Math.max(1, enemy.maxHp);
-      scale.set(1, 1, 1 + hurt * 0.5);
-      matrix.compose(position, quat, scale);
-      enemyMesh.setMatrixAt(e, matrix);
-      enemyMesh.setColorAt(e, color.set(enemy.color));
-      e += 1;
+      if (!enemyBuckets.has(enemy.type)) enemyBuckets.set(enemy.type, []);
+      enemyBuckets.get(enemy.type).push(enemy);
     }
-    enemyMesh.count = e;
-    enemyMesh.instanceMatrix.needsUpdate = true;
-    if (enemyMesh.instanceColor) enemyMesh.instanceColor.needsUpdate = true;
+    let e = 0;
+    for (const [type, list] of enemyBuckets) {
+      const mesh = enemyMeshes.get(type);
+      if (!mesh) continue;
+      let i = 0;
+      for (const enemy of list) {
+        if (i >= MAX_ENEMIES) break;
+        const world = cellToWorld(enemy.x, enemy.y);
+        position.set(world.x, world.y, 0);
+        const hurt = 1 - enemy.hp / Math.max(1, enemy.maxHp);
+        scale.set(1, 1, 1 + hurt * 0.5);
+        matrix.compose(position, quat, scale);
+        mesh.setMatrixAt(i, matrix);
+        i += 1;
+        e += 1;
+      }
+      mesh.count = i;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     state.enemyCount = e;
 
     let p = 0;
@@ -458,6 +580,7 @@ async function buildRenderer(canvas, options = {}) {
   /** 渲染一帧。 */
   function render(time) {
     const t = time || 0;
+    camera.updateMatrixWorld();
     const pulse = 1 + Math.sin(t * 3) * 0.04;
     coreMesh.rotation.z = t * 0.6;
     coreMesh.scale.setScalar(pulse);
@@ -498,6 +621,31 @@ async function buildRenderer(canvas, options = {}) {
     update,
     render,
     resize,
+    pickCell,
+    pickWorld,
+    projectCell,
+    /** 悬停高亮（传 null 取消）。 */
+    setHover(cell) {
+      if (!cell) {
+        hoverMesh.visible = false;
+        return;
+      }
+      const world = cellToWorld(cell.x, cell.y);
+      hoverMesh.position.set(world.x, world.y, 0.06);
+      hoverMesh.visible = true;
+    },
+    /** 焦点标记：{x, y, ratio} —— ratio 是冷却剩余比例（1 = 刚拧完）。 */
+    setFocus(focus) {
+      if (!focus) {
+        focusMesh.visible = false;
+        return;
+      }
+      const world = cellToWorld(focus.x, focus.y);
+      focusMesh.position.set(world.x, world.y, 0.08);
+      focusMesh.scale.setScalar(0.7 + (1 - focus.ratio) * 0.6);
+      focusMesh.material.opacity = 0.25 + focus.ratio * 0.65;
+      focusMesh.visible = true;
+    },
     dispose() {
       renderer.dispose();
     },

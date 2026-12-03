@@ -34,9 +34,13 @@
     <canvas id="field" width="640" height="640"></canvas>
     <p class="hint" id="hint">点击网格空地种下生长核</p>
     <p class="toast" id="toast"></p>
+    <p class="tip" id="tip" hidden></p>
   </section>
 
   <aside class="panel">
+    <p class="section-title" data-i18n="objective">当前目标</p>
+    <p class="objective" id="objective">在晶核旁种下生长核</p>
+
     <p class="section-title" data-i18n="stat_wave">状态</p>
     <div class="stats">
       <span data-i18n="stat_wave">波次</span><b id="stat-wave">0/5</b>
@@ -61,6 +65,21 @@
     <button id="start-btn" data-i18n="start">开战</button>
   </aside>
 </main>
+
+<div id="briefing" hidden>
+  <div class="overlay-card">
+    <h2 id="briefing-title">怎么玩</h2>
+    <p class="goal" id="briefing-goal">目标：让堡垒在晶核周围长成型，撑过五波体素敌人。</p>
+    <ol class="steps">
+      <li id="briefing-step1">① 简报：点网格空地种下生长核。</li>
+      <li id="briefing-step2">② 开战：枝干每 0.4 秒自己长一格。</li>
+      <li id="briefing-step3">③ 交战中：点枝干末端拧方向，点敌人点射。</li>
+      <li id="briefing-step4">④ 枝干挨在一起就成环 → 晶核共振清场。</li>
+    </ol>
+    <p class="goal" id="briefing-tip">枝干越长越挡路，但也越容易被啃断。</p>
+    <button id="briefing-start" data-i18n="briefing_start">开始布防</button>
+  </div>
+</div>
 
 <div id="overlay" hidden>
   <div class="overlay-card">

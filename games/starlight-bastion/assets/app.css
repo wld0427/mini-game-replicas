@@ -241,6 +241,23 @@ main {
   display: none;
 }
 
+/* 简报遮罩：与结算遮罩同款（全屏居中），只是层级更高 ——
+   它必须盖住整个页面，玩家没读完玩法就不该能点到战场。 */
+#briefing {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 11, 22, 0.88);
+  backdrop-filter: blur(3px);
+  z-index: 12;
+}
+
+#briefing[hidden] {
+  display: none;
+}
+
 .overlay-card {
   background: linear-gradient(160deg, var(--base-2), var(--base-1));
   border: 1px solid rgba(127, 227, 255, 0.35);
@@ -293,6 +310,66 @@ main {
 
 .toast.is-on {
   opacity: 1;
+}
+
+
+.objective {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--crystal);
+  letter-spacing: 0.02em;
+}
+
+.tip {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--text);
+  background: rgba(7, 11, 22, 0.88);
+  border: 1px solid rgba(127, 227, 255, 0.4);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.tip[hidden] {
+  display: none;
+}
+
+.overlay-card .goal {
+  margin: 8px 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  text-align: left;
+}
+
+.overlay-card .steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.overlay-card .steps li {
+  margin-bottom: 4px;
+}
+
+#briefing-start {
+  width: 100%;
+  padding: 11px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  border-color: var(--crystal);
+  color: var(--crystal);
+  background: rgba(127, 227, 255, 0.1);
 }
 
 @media (max-width: 880px) {

@@ -77,10 +77,13 @@ test('适配层：体素颜色都来自受控色板', () => {
 test('适配层：断电的炮体被标记出来（画面据此变暗，不改判定）', () => {
   const state = buildFortress();
   const data = buildRenderData(state);
-  const turrets = data.voxels.filter((v) => v.type === 'turret');
+  const turrets = data.voxels.filter((v) => v.type === 'turret' || v.type === 'turretDark');
   assert.ok(turrets.length > 0);
   for (const turret of turrets) {
     assert.equal(typeof turret.powered, 'boolean');
+    // 通电的炮体与断电的炮体必须是两种类型，渲染层才能给它们不同颜色
+    if (turret.powered) assert.equal(turret.type, 'turret');
+    else assert.equal(turret.type, 'turretDark');
   }
 });
 
