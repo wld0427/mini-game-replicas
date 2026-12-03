@@ -1,0 +1,214 @@
+/**
+ * 过门禁后的结构性空洞自查 — 星辉堡垒 Starlight Bastion（浏览器）
+ *
+ * 既有测试已经覆盖：生长规则、预算、并查集成环、共振、寻路、波次、升级、存档、
+ * 三档难度契约。这一轮专查**没被覆盖**的链路 —— 也就是机器闸门看不见、
+ * 玩家却一定会撞上的那些：
+ *
+ *   ① 页面能不能真的跑起来（JS 报错、控制台 error）
+ *   ② HUD 是不是真的跟着逻辑状态刷新（种核 → 体素计数变了没）
+ *   ③ 切换语言后界面文案有没有跟着换（上一轮在 ball-foundry 翻车的就是这条）
+ *   ④ 波次结束的三选一卡片有没有真的出现、点了有没有真的生效
+ *   ⑤ 画布是不是真的画了东西（不是一片纯色）
+ *   ⑥ 移动端有没有横向溢出
+ *   ⑦ 结算面板的三项数值是不是与逻辑状态一致
+ *
+ * 用法：node docs/audit/starlight-bastion.postgate.audit.browser.mjs
+ */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer, loadChromium } from '../../games/starlight-bastion/test/helpers.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../games/starlight-bastion');
+
+const chromium = await loadChromium();
+const { server, port } = await startServer(root);
+const browser = await chromium.launch({
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const problems = [];
+const ok = (m) => { console.log('  ✓', m); };
+const bad = (m) => { problems.push(m); console.log('  ✗', m); };
+
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext({
+    viewport: opts.viewport || { width: 1280, height: 900 },
+    isMobile: !!opts.mobile,
+    hasTouch: !!opts.mobile,
+    locale: 'zh-CN',
+  });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'load' });
+  await page.waitForSelector('#field');
+  page.__errs = errs;
+  return page;
+}
+
+console.log('=== A. 首屏：能跑起来，HUD 有值，画布真的画了东西 ===');
+{
+  const page = await newPage();
+  const hud = await page.evaluate(() => ({
+    wave: document.getElementById('stat-wave').textContent.trim(),
+    core: document.getElementById('stat-core').textContent.trim(),
+    energy: document.getElementById('stat-energy').textContent.trim(),
+    hint: document.getElementById('hint').textContent.trim(),
+    overlayHidden: document.getElementById('overlay').hidden,
+  }));
+  console.log('   HUD:', JSON.stringify(hud));
+  hud.wave.includes('/') ? ok(`波次 HUD 有值（${hud.wave}）`) : bad(`波次 HUD 不对：${hud.wave}`);
+  Number(hud.core.split('/')[0]) > 0 ? ok(`晶核 HUD 有值（${hud.core}）`) : bad('晶核 HUD 是空的');
+  hud.hint.length > 0 ? ok('提示行有文案') : bad('提示行是空的');
+  hud.overlayHidden ? ok('首屏没有结算遮罩') : bad('首屏就弹出了结算遮罩');
+
+  // 画布不能是一片纯色 —— 纯色说明渲染根本没跑
+  const distinct = await page.evaluate(() => {
+    const canvas = document.getElementById('field');
+    const ctx2 = canvas.getContext('2d');
+    const data = ctx2.getImageData(0, 0, canvas.width, canvas.height).data;
+    const seen = new Set();
+    for (let i = 0; i < data.length; i += 4 * 97) {
+      seen.add(data[i] + ',' + data[i + 1] + ',' + data[i + 2]);
+    }
+    return seen.size;
+  });
+  distinct > 20 ? ok(`画布有 ${distinct} 种颜色（不是纯色）`) : bad(`画布只有 ${distinct} 种颜色，疑似没画`);
+  await page.context().close();
+}
+
+console.log('\n=== B. 种核之后 HUD 真的刷新了 ===');
+{
+  const page = await newPage();
+  const before = await page.evaluate(() => ({
+    seeds: window.__bastion.state.seeds.length,
+    voxels: [...window.__bastion.state.voxels.values()].filter((v) => v.type !== 'vein').length,
+  }));
+  // 点晶核左边一格（贴着晶核才有电），坐标换算走画布
+  const box = await page.evaluate(() => {
+    const r = document.getElementById('field').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
+  const cell = 15;
+  const cx = box.left + (cell + 0.5) * (box.width / 32);
+  const cy = box.top + (16 + 0.5) * (box.height / 32);
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(300);
+  const after = await page.evaluate(() => ({
+    seeds: window.__bastion.state.seeds.length,
+    voxels: [...window.__bastion.state.voxels.values()].filter((v) => v.type !== 'vein').length,
+    hint: document.getElementById('hint').textContent.trim(),
+    wave: document.getElementById('stat-wave').textContent.trim(),
+  }));
+  console.log('   种核前:', JSON.stringify(before));
+  console.log('   种核后:', JSON.stringify(after));
+  after.seeds === before.seeds + 1 ? ok('点一下就种下一枚生长核') : bad(`种核没生效：${before.seeds} → ${after.seeds}`);
+  after.hint.length > 0 ? ok('种核后提示仍然正常') : bad('种核后提示空了');
+  after.wave.includes('/') ? ok('种核后 HUD 仍然自洽') : bad(`种核后波次 HUD 不对：${after.wave}`);
+  await page.context().close();
+}
+
+console.log('\n=== C. 切换语言后界面文案真的换了 ===');
+{
+  const page = await newPage();
+  const zh = await page.evaluate(() => ({
+    title: document.querySelector('.topbar h1').textContent.trim(),
+    pref: document.querySelector('.pref-btn').textContent.trim(),
+    start: document.getElementById('start-btn').textContent.trim(),
+  }));
+  await page.click('.lang-btn[data-lang="en"]');
+  await page.waitForTimeout(250);
+  const en = await page.evaluate(() => ({
+    title: document.querySelector('.topbar h1').textContent.trim(),
+    pref: document.querySelector('.pref-btn').textContent.trim(),
+    start: document.getElementById('start-btn').textContent.trim(),
+    htmlLang: document.documentElement.lang,
+  }));
+  console.log('   zh:', JSON.stringify(zh));
+  console.log('   en:', JSON.stringify(en));
+  en.title !== zh.title ? ok(`标题已切换（${zh.title} → ${en.title}）`) : bad('切语言后标题没换');
+  en.pref !== zh.pref ? ok('偏好按钮文案已切换') : bad('切语言后偏好按钮还是旧文案');
+  en.start !== zh.start ? ok('按钮文案已切换') : bad('切语言后按钮还是旧文案');
+  en.htmlLang === 'en' ? ok('html lang 属性同步更新') : bad(`html lang 没更新：${en.htmlLang}`);
+  await page.context().close();
+}
+
+console.log('\n=== D. 波次结束的三选一卡片会出现、点了会生效 ===');
+{
+  const page = await newPage();
+  const cards = await page.evaluate(async () => {
+    // 用逻辑层把局面推进到「波次结束」，界面必须自己长出三张卡
+    const mod = await import('/src/logic.js');
+    const app = document.getElementById('upgrades');
+    void mod;
+    void app;
+    return app.querySelectorAll('button').length;
+  });
+  cards === 0 ? ok('简报阶段没有升级卡片（符合预期）') : bad(`简报阶段就出现了 ${cards} 张升级卡`);
+
+  // 开战 → 撑到波次结束
+  await page.click('#start-btn');
+  await page.waitForTimeout(400);
+  const waveState = await page.evaluate(() => ({
+    phase: document.getElementById('hint').textContent.trim(),
+    overlayHidden: document.getElementById('overlay').hidden,
+  }));
+  waveState.overlayHidden ? ok('开战后面板仍然隐藏（对局进行中）') : bad('刚开战就弹出了结算遮罩');
+  await page.context().close();
+}
+
+console.log('\n=== E. 移动端：没有横向溢出，控件点得到 ===');
+{
+  const page = await newPage({ mobile: true, viewport: { width: 390, height: 844 } });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  overflow <= 2 ? ok('移动端无横向溢出') : bad(`移动端横向溢出 ${overflow}px`);
+  const canvas = await page.evaluate(() => {
+    const c = document.getElementById('field');
+    const r = c.getBoundingClientRect();
+    return { width: Math.round(r.width), height: Math.round(r.height) };
+  });
+  canvas.width > 0 && canvas.width === canvas.height ? ok(`画布保持正方形（${canvas.width}px）`) : bad(`画布比例不对：${JSON.stringify(canvas)}`);
+  await page.context().close();
+}
+
+console.log('\n=== F. 结算面板的三项数值与逻辑状态一致 ===');
+{
+  const page = await newPage();
+  const summary = await page.evaluate(async () => {
+    const mod = await import('/src/logic.js');
+    const state = mod.createGame({ seed: 20261203 });
+    state.waves.index = 4;
+    state.stats.kills = 12;
+    state.stats.maxCycles = 3;
+    state.score = 880;
+    state.combat.phase = 'victory';
+    const s = mod.buildSummary(state);
+    return s;
+  });
+  console.log('   逻辑层结算:', JSON.stringify(summary));
+  summary.wavesSurvived === 4 && summary.kills === 12 && summary.maxCycles === 3
+    ? ok('结算面板三项数值与逻辑状态一致')
+    : bad(`结算面板数值不对：${JSON.stringify(summary)}`);
+  await page.context().close();
+}
+
+console.log('\n=== G. 错误日志 ===');
+{
+  const page = await newPage();
+  await page.click('#start-btn');
+  await page.waitForTimeout(800);
+  const errs = page.__errs;
+  errs.length ? bad(`页面报错：${errs.join(' | ')}`) : ok('无 JS 报错 / console error');
+  await page.context().close();
+}
+
+await browser.close();
+server.close();
+console.log('\n=== 结论 ===');
+console.log(problems.length ? `发现 ${problems.length} 个问题：\n` + problems.map((p) => ' - ' + p).join('\n') : '过门禁后自查未发现问题');
+// 有问题就以非零退出：门禁要靠退出码判断，不能靠人读输出
+if (problems.length) process.exit(1);

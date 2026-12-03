@@ -1,0 +1,311 @@
+/**
+ * 星辉堡垒 Starlight Bastion —— 样式
+ *
+ * 色板（美术表现力基线 S1：≤8 主色 + ≤2 强调色，全部集中在这里）：
+ *   主色  墨色 / 三层底色 / 星云 / 矿脉 / 敌色 / 文字
+ *   强调  晶核青 / 枝干金
+ * 业务代码里不允许出现色板以外的十六进制值。
+ */
+
+:root {
+  --ink: #070b16;
+  --base-1: #101a30;
+  --base-2: #1b2b4d;
+  --base-3: #2d4a7c;
+  --nebula: #6b3fa0;
+  --vein: #46506b;
+  --enemy: #ff6b6b;
+  --text: #dbe6ff;
+  --text-dim: #7d8db1;
+  --crystal: #7fe3ff;
+  --branch: #ffd166;
+
+  --font-ui: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans', 'Microsoft YaHei',
+    system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gap: 12px;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(120% 80% at 20% 0%, rgba(107, 63, 160, 0.35), transparent 60%),
+    radial-gradient(90% 70% at 90% 10%, rgba(45, 74, 124, 0.4), transparent 55%),
+    var(--ink);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 14px 18px 6px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: var(--crystal);
+  text-shadow: 0 0 18px rgba(127, 227, 255, 0.35);
+}
+
+.topbar p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+
+.langs {
+  display: flex;
+  gap: 6px;
+}
+
+button {
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  background: rgba(27, 43, 77, 0.7);
+  border: 1px solid rgba(125, 141, 177, 0.35);
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+button:hover {
+  background: rgba(45, 74, 124, 0.8);
+  border-color: var(--crystal);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button.is-active {
+  border-color: var(--crystal);
+  color: var(--crystal);
+  box-shadow: 0 0 14px rgba(127, 227, 255, 0.25) inset;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 18px;
+  padding: 8px 18px 20px;
+  align-items: start;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#field {
+  width: min(100%, 680px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(125, 141, 177, 0.25);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  background: var(--base-1);
+  touch-action: manipulation;
+}
+
+.hint {
+  min-height: 20px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(16, 26, 48, 0.72);
+  border: 1px solid rgba(125, 141, 177, 0.22);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  font-size: 13px;
+}
+
+.stats span {
+  color: var(--text-dim);
+}
+
+.stats b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.stats b.warn {
+  color: var(--enemy);
+}
+
+.stats b.good {
+  color: var(--crystal);
+}
+
+.prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prefs button {
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.section-title {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.upgrades {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upgrades button {
+  text-align: left;
+  line-height: 1.45;
+  padding: 9px 11px;
+}
+
+.upgrades button small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+#start-btn {
+  padding: 11px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  border-color: var(--crystal);
+  color: var(--crystal);
+  background: rgba(127, 227, 255, 0.1);
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 11, 22, 0.82);
+  backdrop-filter: blur(3px);
+  z-index: 10;
+}
+
+#overlay[hidden] {
+  display: none;
+}
+
+.overlay-card {
+  background: linear-gradient(160deg, var(--base-2), var(--base-1));
+  border: 1px solid rgba(127, 227, 255, 0.35);
+  border-radius: 16px;
+  padding: 26px 30px;
+  min-width: 280px;
+  text-align: center;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+.overlay-card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: var(--crystal);
+}
+
+.overlay-card .rows {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 18px;
+  margin: 14px 0 18px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.overlay-card .rows span {
+  color: var(--text-dim);
+}
+
+.overlay-card .rows b {
+  font-variant-numeric: tabular-nums;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  background: rgba(7, 11, 22, 0.9);
+  border: 1px solid var(--enemy);
+  color: var(--enemy);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.toast.is-on {
+  opacity: 1;
+}
+
+@media (max-width: 880px) {
+  main {
+    grid-template-columns: 1fr;
+    padding: 8px 12px 18px;
+  }
+
+  .panel {
+    order: -1;
+  }
+
+  .topbar h1 {
+    font-size: 17px;
+  }
+}
