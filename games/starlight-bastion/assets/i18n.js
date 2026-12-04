@@ -77,6 +77,10 @@ export const STRINGS = {
     tip_powered: '通电',
     tip_unpowered: '断电',
     tip_core: '晶核',
+    keys_hint: '键盘：方向键 / WASD 移动光标 · Enter / 空格 执行 · 1 / 2 / 3 选强化 · P 暂停 · M 静音',
+    sound_on: '声音：开',
+    sound_off: '声音：关',
+    paused: '已暂停（按 P 继续）',
   },
   en: {
     title: 'Starlight Bastion',
@@ -150,6 +154,10 @@ export const STRINGS = {
     tip_powered: 'powered',
     tip_unpowered: 'unpowered',
     tip_core: 'Crystal',
+    keys_hint: 'Keys: arrows / WASD move the cursor · Enter / Space act · 1 / 2 / 3 pick a boost · P pause · M mute',
+    sound_on: 'Sound: on',
+    sound_off: 'Sound: off',
+    paused: 'Paused (press P to resume)',
   },
   ja: {
     title: '星輝要塞',
@@ -223,6 +231,10 @@ export const STRINGS = {
     tip_powered: '通電',
     tip_unpowered: '停電',
     tip_core: '結晶',
+    keys_hint: 'キー：矢印 / WASD でカーソル移動 · Enter / Space で実行 · 1 / 2 / 3 で強化 · P 一時停止 · M 消音',
+    sound_on: '音：オン',
+    sound_off: '音：オフ',
+    paused: '一時停止中（P で再開）',
   },
 };
 

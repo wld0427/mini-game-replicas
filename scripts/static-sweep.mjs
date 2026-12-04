@@ -40,7 +40,7 @@ export function extractLangKeys(text) {
     const re = new RegExp(`(?:^|[\\s{,])${lang}\\s*:\\s*\\{`, 'm');
     const m = re.exec(text);
     if (!m) { out.set(lang, null); continue; }
-    let i = m.index + m[0].length - 1;
+    const i = m.index + m[0].length - 1;
     let depth = 0;
     let end = i;
     for (; end < text.length; end += 1) {
@@ -114,7 +114,6 @@ export function scanGame(slug, src) {
     const uses = appJs.split(new RegExp(`\\bdom\\.${prop}\\b`)).length - 1;
     if (uses > 1) active.push(`${prop}(${id})`); else dead.push(`${prop}(${id})`);
   }
-  const refs = new Set(mapEntries.map((m) => m[2]));
   if (active.length) {
     out.push(`${slug}：app.js 用了 index.html 里不存在的 id（el() 返回 null → 运行时抛错）：${active.join(', ')}`);
   }

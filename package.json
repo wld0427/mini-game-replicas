@@ -12,12 +12,20 @@
     "gate": "node scripts/gate.mjs",
     "check": "node scripts/gate.mjs"
   },
-  "keywords": ["mini-game", "web-game", "replica", "html5", "javascript", "quality-gate"],
+  "keywords": [
+    "mini-game",
+    "web-game",
+    "replica",
+    "html5",
+    "javascript",
+    "quality-gate"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "eslint": "9.39.5",
     "playwright": "^1.65.0"
   }
 }

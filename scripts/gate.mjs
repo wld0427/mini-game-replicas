@@ -5,7 +5,8 @@
  * 一票否决：任何一项不过 → 退出码 1，本轮不得交付、**不得开始下一款游戏**。
  *
  * 依次执行：
- *   1. 静态代码审查      scripts/review.mjs
+ *   1. 静态代码审查      scripts/review.mjs（仓库特有规则：资源 / 密钥 / 残留 / 禁止 CDN）
+ *   1b. ESLint            通用 JS 规则（npx eslint scripts games）
  *   2. 立项/设计/计划评审 scripts/design-review.mjs
  *   3. 功能追溯矩阵      scripts/feature-trace.mjs
  *   4. 全量测试          scripts/run-tests.mjs
@@ -21,8 +22,9 @@
  */
 
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { classifyGame, parseTrackerStates } from './lib/game-state.mjs';
+import { classifyGame } from './lib/game-state.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,6 +50,30 @@ function check(label, ok, detail = '') {
   const mark = ok ? '✓' : '✗';
   console.log(`  ${mark} ${label}${detail ? ` — ${detail}` : ''}`);
   return ok;
+}
+
+/**
+ * 跑 ESLint（通用 JS 规则）。
+ *
+ * 用仓库本地安装的那一份（node_modules/eslint），不联网、不走 npx。
+ * 没装依赖时**明确判失败**并提示 npm install —— 静默跳过等于没有这道闸门。
+ */
+function runEslint() {
+  return new Promise((resolve) => {
+    const bin = path.join(repoRoot, 'node_modules', 'eslint', 'bin', 'eslint.js');
+    if (!existsSync(bin)) {
+      resolve({ code: 1, out: '未安装 ESLint：请先跑 npm install（总门禁需要它）' });
+      return;
+    }
+    const child = spawn(process.execPath, [bin, 'scripts', 'games'], {
+      cwd: repoRoot,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => resolve({ code: code ?? 1, out }));
+  });
 }
 
 /** 限并发的任务池：浏览器自查很吃内存，不能一次全开；但串行又太慢。 */
@@ -110,6 +136,14 @@ async function main() {
   const review = await run('review.mjs', targets);
   passed = check('静态代码审查', review.code === 0) && passed;
   if (review.code !== 0) console.log(review.out.split('\n').map((l) => `      ${l}`).join('\n'));
+
+  // 1b. ESLint（通用 JS 规则）—— 与 review.mjs 分工：那边管仓库特有规矩，这边管 JS 本身
+  const eslint = await runEslint();
+  passed = check('ESLint（通用 JS 规则）', eslint.code === 0,
+    eslint.code === 0 ? '0 problems' : '见下方输出') && passed;
+  if (eslint.code !== 0) {
+    console.log(eslint.out.split('\n').slice(-25).map((l) => `      ${l}`).join('\n'));
+  }
 
   // 2. 立项 / 设计 / 计划评审
   const design = await run('design-review.mjs', targets);

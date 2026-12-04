@@ -32,6 +32,7 @@
 <main>
   <section class="stage">
     <canvas id="field" width="640" height="640"></canvas>
+    <p class="paused" id="paused" hidden>已暂停（按 P 继续）</p>
     <p class="hint" id="hint">点击网格空地种下生长核</p>
     <p class="toast" id="toast"></p>
     <p class="tip" id="tip" hidden></p>
@@ -63,6 +64,11 @@
     <div class="upgrades" id="upgrades"></div>
 
     <button id="start-btn" data-i18n="start">开战</button>
+
+    <div class="tools">
+      <button id="mute-btn" type="button" aria-pressed="false">声音：开</button>
+      <p class="keys" id="keys" data-i18n="keys_hint">键盘：方向键 / WASD 移动光标 · Enter / 空格 执行 · 1 / 2 / 3 选强化 · P 暂停 · M 静音</p>
+    </div>
   </aside>
 </main>
 

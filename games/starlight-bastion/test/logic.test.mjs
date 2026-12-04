@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import * as L from '../src/logic.js';
 import {
   CORE_X, CORE_Y, GRID_W, GRID_H, ENERGY_PER_LEVEL, CORE_LEVEL_MAX,
-  GROWTH_INTERVAL, ROTATE_COOLDOWN, RESONANCE_DURATION, RESONANCE_TIME_SCALE,
+  ROTATE_COOLDOWN, RESONANCE_DURATION, RESONANCE_TIME_SCALE,
   FIRE_COST, WAVE_COUNT, WAVE_TABLE, TOTAL_ENEMIES, UPGRADE_IDS, QUALITY_PRESETS,
   DIRECTIONS, PREFERENCES,
 } from '../src/logic/constants.js';
@@ -51,18 +51,6 @@ function liveVoxels(state) {
     n += 1;
   }
   return n;
-}
-
-/** 沿给定方向序列把某枚核的枝干拧出来（用于精确构造连通图）。 */
-function growAlong(state, seedId, dirs) {
-  for (const dir of dirs) {
-    const tip = state.branches.find((b) => b.isTip && b.seedId === seedId);
-    if (!tip) return;
-    state.combat.cooldown.rotate = 0;
-    L.rotateBranch(state, tip.id, dir);
-    grant(state);
-    L.stepGrowth(state);
-  }
 }
 
 /** 四条直链首尾相接围成一个方框 → 恰好一个环。 */
@@ -1000,4 +988,81 @@ test('边界 相同种子长出同一座堡垒', () => {
   grow(a, 3);
   grow(b, 3);
   assert.equal(JSON.stringify(L.worldSnapshot(a)), JSON.stringify(L.worldSnapshot(b)));
+});
+
+/* ── F-026 事件队列（音频 / 演出的触发源） ─────────── */
+
+test('F-026 种核会记一条 plant 事件，取走后队列清空', () => {
+  const s = L.createGame({ seed: 2601 });
+  L.plantSeed(s, 15, 16, 'enemy');
+  const plant = L.drainEvents(s).find((e) => e.type === 'plant');
+  assert.ok(plant, '种核必须记一条 plant 事件');
+  assert.equal(plant.x, 15);
+  assert.equal(plant.y, 16);
+  assert.equal(plant.pref, 'enemy');
+  assert.deepEqual(L.drainEvents(s), [], '取走之后队列必须清空');
+});
+
+test('F-026 扭转、点射、修剪都会记事件', () => {
+  const s = L.createGame({ seed: 2602 });
+  L.plantSeed(s, 15, 16, 'enemy');
+  grow(s, 1);
+  const tip = s.branches.find((b) => b.isTip);
+  assert.ok(tip, '应当有一条末端枝干');
+  L.drainEvents(s);
+
+  s.combat.cooldown.rotate = 0;
+  assert.equal(L.rotateBranch(s, tip.id, (tip.dir + 1) % 4), true);
+  assert.ok(L.drainEvents(s).some((e) => e.type === 'rotate'), '扭转必须记 rotate 事件');
+
+  s.core.ammo = 5;
+  s.combat.cooldown.fire = 0;
+  spawnEnemy(s, 10, 16, 40);
+  assert.equal(L.fireAt(s, 10, 16), true);
+  assert.ok(L.drainEvents(s).some((e) => e.type === 'fire'), '点射必须记 fire 事件');
+
+  const branch = s.branches.find((b) => b.kind === 'grow' && b.isTip);
+  const result = L.pruneBranch(s, branch.id);
+  const prune = L.drainEvents(s).find((e) => e.type === 'prune');
+  assert.ok(prune, '修剪必须记 prune 事件');
+  assert.equal(prune.removed, result.removed);
+  assert.equal(prune.refunded, result.refunded);
+});
+
+test('F-026 共振的触发与收尾各记一条事件', () => {
+  const s = L.createGame({ seed: 2603 });
+  buildRing(s);
+  s.stats.resonanceThreshold = 1;
+  spawnEnemy(s, 12, 16, 40);
+  L.drainEvents(s);
+
+  assert.equal(L.triggerResonance(s), true);
+  assert.ok(L.drainEvents(s).some((e) => e.type === 'resonance'), '触发共振必须记事件');
+
+  const steps = Math.round(RESONANCE_DURATION / 0.1);
+  for (let i = 0; i < steps; i += 1) L.advance(s, 0.1);
+  assert.ok(L.drainEvents(s).some((e) => e.type === 'resonanceEnd'), '共振收尾必须记事件');
+});
+
+test('F-026 事件带着发生时的游戏时间', () => {
+  const s = L.createGame({ seed: 2604 });
+  L.startBattle(s);
+  L.advance(s, 0.5);
+  const events = L.drainEvents(s);
+  assert.ok(events.length > 0, '开战并推进后应当有事件');
+  for (const event of events) {
+    assert.equal(typeof event.time, 'number');
+    assert.ok(event.time >= 0);
+  }
+});
+
+test('F-026 没人取事件时队列有上限，不会无限增长', () => {
+  const s = L.createGame({ seed: 2605 });
+  L.plantSeed(s, 15, 16, 'enemy');
+  L.startBattle(s);
+  for (let i = 0; i < 3000; i += 1) {
+    L.advance(s, 1 / 60);
+    if (s.combat.phase === 'victory' || s.combat.phase === 'defeat') break;
+  }
+  assert.ok(s.events.length <= 256, `事件队列长度 ${s.events.length} 超过上限 256`);
 });

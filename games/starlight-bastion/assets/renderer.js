@@ -30,6 +30,8 @@ import {
   buildRenderData, visibleVoxelFingerprint,
   SCENE_COLORS, VOXEL_COLORS, ENEMY_COLORS, cellToWorld, GRID_SIZE, CELL_SIZE,
 } from '../src/render/adapter.js';
+// 共振时长是纯数值：演出要按它算进度（0→1），但「有没有共振」仍然只由逻辑层给。
+import { RESONANCE_DURATION } from '../src/logic/constants.js';
 
 /** 网格最多多少个体素（32×32）。 */
 const MAX_VOXELS = GRID_SIZE * GRID_SIZE;
@@ -50,7 +52,6 @@ function makeNebulaTexture(seed) {
   const size = 128;
   const noise = new ImprovedNoise();
   const data = new Uint8Array(size * size * 4);
-  const base = new THREE.Color(SCENE_COLORS.base);
   const nebula = new THREE.Color(SCENE_COLORS.nebula);
   const lift = new THREE.Color('#141c33');
   const mixed = new THREE.Color();
@@ -318,6 +319,8 @@ async function buildRenderer(canvas, options = {}) {
     { key: 'debris', color: VOXEL_COLORS.debris, emissive: 0.0 },
   ];
   const voxelMeshes = new Map();
+  /** 各类型体素的基础自发光强度 —— 共振演出结束后要还原回这个值。 */
+  const VOXEL_EMISSIVE = new Map(VOXEL_MESH_DEFS.map((def) => [def.key, def.emissive]));
   for (const def of VOXEL_MESH_DEFS) {
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(def.color),
@@ -393,11 +396,14 @@ async function buildRenderer(canvas, options = {}) {
   const bloomPass = bloom(scenePassColor, 0.72, 0.62, 0.72);
   const aberration = uniform(0.0016);
   const grain = uniform(0.045);
+  // 暗角的「边缘压暗程度」做成 uniform：共振时把边缘压得更暗，视线被推回晶核。
+  // 后期链随游戏状态变化（美术基线 S4），而不是一条固定参数的链。
+  const vignetteFloor = uniform(0.55);
   let outputNode = scenePassColor.add(bloomPass);
   outputNode = chromaticAberration(outputNode, aberration, new THREE.Vector2(0.5, 0.5), new THREE.Vector2(1.0, 1.0));
   const dist = uv().sub(0.5).length();
   const vignette = smoothstep(0.18, 0.95, dist.mul(1.05)).oneMinus();
-  outputNode = outputNode.mul(mix(float(0.55), float(1.0), vignette));
+  outputNode = outputNode.mul(mix(vignetteFloor, float(1.0), vignette));
   outputNode = film(outputNode, grain);
   postProcessing.outputNode = outputNode;
 
@@ -478,11 +484,39 @@ async function buildRenderer(canvas, options = {}) {
   focusMesh.visible = false;
   scene.add(focusMesh);
 
+  // 键盘光标：比悬停环更粗、金色 —— 玩家要能一眼看出「键盘现在指着哪一格」
+  const cursorMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.56, 0.68, 4),
+    new THREE.MeshBasicMaterial({ color: SCENE_COLORS.accent, transparent: true, opacity: 0.95, depthWrite: false }),
+  );
+  cursorMesh.rotation.z = Math.PI / 4;
+  cursorMesh.position.z = 0.1;
+  cursorMesh.visible = false;
+  scene.add(cursorMesh);
+
+  // 共振演出：两道冲击波环从晶核向外扩散（加色混合，叠在 bloom 上）。
+  // 「有没有共振」由逻辑层给（data.resonance.active），这里只把进度画出来。
+  const shockMeshes = [0, 1].map((i) => {
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.86, 1.0, 64),
+      new THREE.MeshBasicMaterial({
+        color: SCENE_COLORS.crystal,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    mesh.position.z = 0.12 + i * 0.02;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  });
+
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const position = new THREE.Vector3();
-  const color = new THREE.Color();
 
   const state = {
     backend: renderer.backend && renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl',
@@ -491,6 +525,17 @@ async function buildRenderer(canvas, options = {}) {
     fingerprint: '',
     data: null,
     deviceLost: false,
+    coreWorld: { x: 0, y: 0, z: 0 },
+    /** 演出状态（只读给测试与自查脚本用）。 */
+    fx: {
+      resonance: false,
+      progress: 0,
+      shockVisible: false,
+      cursor: false,
+      /** 后期链当前参数 —— 用来证明「后期链随游戏状态变化」（美术基线 S4）。 */
+      aberration: 0.0016,
+      vignette: 0.55,
+    },
   };
 
   // 运行期自愈：WebGPU 设备中途被丢掉时，交给上层重建（退到 WebGL2）
@@ -568,6 +613,7 @@ async function buildRenderer(canvas, options = {}) {
     previewMesh.instanceMatrix.needsUpdate = true;
 
     const coreWorld = cellToWorld(data.core.x, data.core.y);
+    state.coreWorld = coreWorld;
     coreMesh.position.set(coreWorld.x, coreWorld.y, 1.1);
     coreRing.position.set(coreWorld.x, coreWorld.y, 0.06);
     const hpRatio = Math.max(0, data.core.hp / Math.max(1, data.core.maxHp));
@@ -577,7 +623,14 @@ async function buildRenderer(canvas, options = {}) {
     state.fingerprint = visibleVoxelFingerprint(data);
   }
 
-  /** 渲染一帧。 */
+  /**
+   * 渲染一帧。
+   *
+   * @feature F-027 —— 共振演出动效：冲击波环 + 体素自发光脉冲 + 后期链随状态变化。
+   *
+   * 共振演出（只画，不判）：逻辑层给 active + timer，这里把 timer 换算成 0→1 的进度，
+   * 驱动冲击波半径、体素自发光脉冲、色散与暗角。**演出里没有任何规则判定。**
+   */
   function render(time) {
     const t = time || 0;
     camera.updateMatrixWorld();
@@ -585,11 +638,44 @@ async function buildRenderer(canvas, options = {}) {
     coreMesh.rotation.z = t * 0.6;
     coreMesh.scale.setScalar(pulse);
     coreRing.rotation.z = -t * 0.9;
-    if (state.data && state.data.resonance.active) {
-      aberration.value = 0.006;
+
+    const resonance = state.data && state.data.resonance ? state.data.resonance : null;
+    const active = !!(resonance && resonance.active);
+    const progress = active
+      ? Math.min(1, Math.max(0, 1 - resonance.timer / RESONANCE_DURATION))
+      : 0;
+    state.fx.resonance = active;
+    state.fx.progress = progress;
+
+    if (active) {
+      // 两道环：一道跟着进度走，一道慢半拍 —— 冲击波才有层次
+      shockMeshes.forEach((mesh, i) => {
+        const local = Math.min(1, progress * (i === 0 ? 1 : 0.8));
+        mesh.visible = true;
+        mesh.position.set(state.coreWorld.x, state.coreWorld.y, mesh.position.z);
+        mesh.scale.setScalar(1.2 + local * 15);
+        mesh.material.opacity = 0.85 * (1 - local) + 0.04;
+      });
+      state.fx.shockVisible = true;
+      aberration.value = 0.006 + 0.004 * Math.sin(progress * Math.PI);
+      vignetteFloor.value = 0.3;
+      coreMesh.material.emissiveIntensity = 2.6;
+      coreMesh.scale.setScalar(pulse * (1 + 0.35 * Math.sin(progress * Math.PI)));
+      for (const [key, mesh] of voxelMeshes) {
+        mesh.material.emissiveIntensity = (VOXEL_EMISSIVE.get(key) || 0) + 0.9 * (1 - progress);
+      }
     } else {
+      for (const mesh of shockMeshes) mesh.visible = false;
+      state.fx.shockVisible = false;
       aberration.value = 0.0016;
+      vignetteFloor.value = 0.55;
+      for (const [key, mesh] of voxelMeshes) {
+        mesh.material.emissiveIntensity = VOXEL_EMISSIVE.get(key) || 0;
+      }
     }
+    // 放在分支之后读：读的是**这一帧真正生效**的后期参数（先读后改会读到上一帧的旧值）
+    state.fx.aberration = aberration.value;
+    state.fx.vignette = vignetteFloor.value;
     postProcessing.render();
   }
 
@@ -616,6 +702,7 @@ async function buildRenderer(canvas, options = {}) {
         enemyCount: state.enemyCount,
         fingerprint: state.fingerprint,
         deviceLost: state.deviceLost,
+        fx: { ...state.fx },
       };
     },
     update,
@@ -633,6 +720,18 @@ async function buildRenderer(canvas, options = {}) {
       const world = cellToWorld(cell.x, cell.y);
       hoverMesh.position.set(world.x, world.y, 0.06);
       hoverMesh.visible = true;
+    },
+    /** 键盘光标（传 null 取消）。 */
+    setCursor(cell) {
+      if (!cell) {
+        cursorMesh.visible = false;
+        state.fx.cursor = false;
+        return;
+      }
+      const world = cellToWorld(cell.x, cell.y);
+      cursorMesh.position.set(world.x, world.y, 0.1);
+      cursorMesh.visible = true;
+      state.fx.cursor = true;
     },
     /** 焦点标记：{x, y, ratio} —— ratio 是冷却剩余比例（1 = 刚拧完）。 */
     setFocus(focus) {

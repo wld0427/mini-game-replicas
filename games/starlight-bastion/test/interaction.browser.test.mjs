@@ -130,6 +130,9 @@ test('交互 开战后点枝干末端能把方向拧一格', async () => {
     return branch ? branch.dir : -1;
   }, target.id);
   assert.equal(after, (target.dir + 1) % 4, '点末端应当顺时针拧一格');
+
+  // 解冻：后面的用例（暂停 / 选强化 / 演出）都要靠主循环真的在推进
+  await page.evaluate(() => window.__bastion.thaw());
 });
 
 test('交互 点敌人可以手动点射（扣蓄能、敌人掉血）', async () => {
@@ -150,6 +153,186 @@ test('交互 点敌人可以手动点射（扣蓄能、敌人掉血）', async (
   }));
   assert.ok(after.hp < 40, `敌人应当掉血，实际 ${after.hp}`);
   assert.ok(after.ammo < 5, '点射应当消耗蓄能');
+});
+
+/* ── F-025 键盘操作 ─────────────────────────────────── */
+
+test('F-025 方向键 / WASD 移动光标，Enter 对光标格执行动作', async () => {
+  await page.evaluate(() => window.__bastion.restart());
+  // 先把光标推到左上角 —— 这样后面的位移是确定的，同时验证「越界会停在边上」
+  for (let i = 0; i < 40; i += 1) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 40; i += 1) await page.keyboard.press('ArrowUp');
+  const corner = await page.evaluate(() => window.__bastion.cursor);
+  assert.deepEqual(corner, { x: 0, y: 0 }, '光标必须被夹在网格里，不能越界');
+
+  for (let i = 0; i < 13; i += 1) await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 14; i += 1) await page.keyboard.press('KeyS');
+  const moved = await page.evaluate(() => window.__bastion.cursor);
+  assert.deepEqual(moved, { x: 13, y: 14 }, '方向键与 WASD 都要能移动光标');
+  assert.equal(
+    await page.evaluate(() => window.__bastion.view.stats.fx.cursor),
+    true,
+    '键盘光标必须在画面上看得见',
+  );
+
+  const before = await page.evaluate(() => window.__bastion.state.seeds.length);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  const after = await page.evaluate(() => {
+    const seeds = window.__bastion.state.seeds;
+    return { count: seeds.length, last: seeds[seeds.length - 1] };
+  });
+  assert.equal(after.count, before + 1, 'Enter 必须在光标格种下一枚核');
+  assert.equal(after.last.x, 13, '键盘种的格子必须就是光标所在格');
+  assert.equal(after.last.y, 14);
+});
+
+test('F-025 P 暂停后逻辑不再推进，再按一次继续', async () => {
+  await page.evaluate(() => window.__bastion.restart());
+  // 先确认「不暂停时逻辑确实在推进」—— 否则后面「暂停期间 tick 不变」是假通过
+  // （软渲染下帧率很低，用固定等待而不是等条件，会把「帧还没来」误判成「暂停生效」）
+  const moving = await page.evaluate(() => window.__bastion.state.combat.tick);
+  await page.waitForFunction((t) => window.__bastion.state.combat.tick > t, moving, { timeout: 20000 });
+
+  await page.keyboard.press('KeyP');
+  const paused = await page.evaluate(() => ({
+    flag: window.__bastion.paused,
+    badge: !document.getElementById('paused').hidden,
+  }));
+  assert.equal(paused.flag, true, '按 P 应当暂停');
+  assert.equal(paused.badge, true, '暂停必须在画面上标出来');
+
+  const tick0 = await page.evaluate(() => window.__bastion.state.combat.tick);
+  await page.waitForTimeout(700);
+  const tick1 = await page.evaluate(() => window.__bastion.state.combat.tick);
+  assert.equal(tick1, tick0, '暂停期间逻辑层一步都不能推进');
+
+  await page.keyboard.press('KeyP');
+  await page.waitForFunction((t) => window.__bastion.state.combat.tick > t, tick1, { timeout: 20000 });
+  const resumed = await page.evaluate(() => ({
+    flag: window.__bastion.paused,
+    badge: !document.getElementById('paused').hidden,
+  }));
+  assert.equal(resumed.flag, false, '再按 P 应当继续');
+  assert.equal(resumed.badge, false);
+});
+
+test('F-025 数字键 1 / 2 / 3 选强化', async () => {
+  const offered = await page.evaluate(() => {
+    const b = window.__bastion;
+    b.restart();
+    const L = b.logic;
+    const s = window.__bastion.state; // 必须实时取：钩子返回的是快照
+    L.plantSeed(s, 15, 16, 'enemy');
+    L.startBattle(s);
+    // 白盒进入「波次打完」：队列与场上都清空，再推进一步就结算并给出三选一
+    s.combat.phase = 'combat';
+    s.waves.queue = [];
+    s.enemies.length = 0;
+    L.advance(s, 1 / 60);
+    return { phase: s.combat.phase, offered: [...s.upgrades.offered] };
+  });
+  assert.equal(offered.phase, 'wave-clear', '应当进入三选一阶段');
+  assert.equal(offered.offered.length, 3);
+
+  await page.keyboard.press('Digit2');
+  await page.waitForTimeout(150);
+  const after = await page.evaluate(() => ({
+    phase: window.__bastion.state.combat.phase,
+    taken: [...window.__bastion.state.upgrades.taken],
+  }));
+  assert.deepEqual(after.taken, [offered.offered[1]], '按 2 必须选中第二项');
+  assert.equal(after.phase, 'wave-intro', '选完强化应当进入下一波');
+});
+
+test('F-025 M 静音与静音按钮同步', async () => {
+  await page.keyboard.press('KeyM');
+  const muted = await page.evaluate(() => ({
+    flag: window.__bastion.muted,
+    label: document.getElementById('mute-btn').textContent.trim(),
+    pressed: document.getElementById('mute-btn').getAttribute('aria-pressed'),
+  }));
+  assert.equal(muted.flag, true, '按 M 应当静音');
+  assert.equal(muted.pressed, 'true');
+  assert.ok(muted.label.length > 0, '静音按钮必须显示状态');
+
+  await page.click('#mute-btn');
+  const unmuted = await page.evaluate(() => window.__bastion.muted);
+  assert.equal(unmuted, false, '点静音按钮应当恢复声音');
+});
+
+/* ── F-026 程序化音频（真实浏览器） ─────────────────── */
+
+test('F-026 真实操作后音频真的在响：上下文已建、事件被合成、无未知事件', async () => {
+  await page.evaluate(() => window.__bastion.restart());
+  await page.keyboard.press('Enter'); // 既是玩家手势（解锁音频），也是一次种核
+  await page.waitForTimeout(300);
+  const stats = await page.evaluate(() => window.__bastion.audio.stats);
+  assert.equal(stats.hasContext, true, '用户手势之后必须创建 AudioContext');
+  assert.ok(stats.played.plant >= 1, '种核必须真的合成出声音');
+  assert.ok(stats.nodesCreated >= 2, '必须真的创建了音频节点，而不是只记了个数');
+  assert.deepEqual(Object.keys(stats.unknown), [], '不能有事件没有音色配方');
+  assert.ok(
+    stats.contextState === 'running' || stats.contextState === 'suspended',
+    `AudioContext 状态异常：${stats.contextState}`,
+  );
+});
+
+/* ── F-027 共振演出 ─────────────────────────────────── */
+
+test('F-027 共振演出：冲击波可见、后期链跟着变、结束后恢复', async () => {
+  const triggered = await page.evaluate(() => {
+    const b = window.__bastion;
+    b.restart();
+    const L = b.logic;
+    const s = window.__bastion.state; // 必须实时取：钩子返回的是快照
+    // 用规则层自己的 API 围一个环（四条直链首尾相接）
+    const legs = [{ x: 2, y: 4, dir: 1 }, { x: 5, y: 4, dir: 0 }, { x: 5, y: 1, dir: 3 }, { x: 2, y: 1, dir: 2 }];
+    for (const leg of legs) {
+      L.plantSeed(s, leg.x, leg.y, 'light');
+      L.aimSeed(s, s.seeds[s.seeds.length - 1].id, leg.dir);
+    }
+    for (let i = 0; i < 2; i += 1) {
+      s.core.energy = s.energy.budget;
+      L.stepGrowth(s);
+    }
+    s.stats.resonanceThreshold = 1;
+    s.enemies.push({
+      id: 9001, type: 'drifter', x: 12, y: 16, hp: 40, maxHp: 40,
+      speed: 0, damage: 1, path: null, repathTimer: 999, atkTimer: 999, travel: 0,
+    });
+    const ok = L.triggerResonance(s);
+    L.advance(s, 0.2); // 演出走到三分之一，冻结住好让断言看得准
+    b.freeze(s);
+    return ok;
+  });
+  assert.equal(triggered, true, '成环 + 过门槛 + 有敌人 → 共振必须真的触发');
+
+  const during = await page.waitForFunction(() => {
+    const fx = window.__bastion.view.stats.fx;
+    return fx.resonance ? fx : false;
+  }, null, { timeout: 30000 }).then((h) => h.jsonValue());
+  assert.equal(during.shockVisible, true, '共振时冲击波必须可见');
+  assert.ok(during.progress > 0 && during.progress < 1, `演出进度应当停在中间，实际 ${during.progress}`);
+  assert.ok(during.aberration > 0.0016, `共振时色散必须加强，实际 ${during.aberration}`);
+  assert.ok(during.vignette < 0.55, `共振时边缘必须压得更暗，实际 ${during.vignette}`);
+
+  await page.evaluate(() => window.__bastion.thaw());
+  await page.waitForFunction(() => window.__bastion.view.stats.fx.resonance === false, null, { timeout: 30000 });
+  const after = await page.evaluate(() => window.__bastion.view.stats.fx);
+  assert.equal(after.shockVisible, false, '共振结束后冲击波必须消失');
+  assert.equal(after.aberration, 0.0016, '后期参数必须恢复');
+  assert.equal(after.vignette, 0.55);
+});
+
+test('F-025 Esc 关掉简报遮罩', async () => {
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__bastion && window.__bastion.view, null, { timeout: 30000 });
+  const shown = await page.evaluate(() => !document.getElementById('briefing').hidden);
+  assert.equal(shown, true, '重载后简报应当重新出现');
+  await page.keyboard.press('Escape');
+  const hidden = await page.evaluate(() => document.getElementById('briefing').hidden);
+  assert.equal(hidden, true, '按 Esc 应当关掉简报');
 });
 
 test('交互 全程无 JS 报错', () => {

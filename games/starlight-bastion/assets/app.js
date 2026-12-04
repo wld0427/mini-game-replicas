@@ -10,10 +10,11 @@
  */
 
 import * as L from '../src/logic.js';
-import { ROTATE_COOLDOWN } from '../src/logic/constants.js';
+import { ROTATE_COOLDOWN, GRID_W, GRID_H } from '../src/logic/constants.js';
 import { buildRenderData } from '../src/render/adapter.js';
 import { createRenderer } from './renderer.js';
 import { getStrings } from './i18n.js';
+import { createAudio } from './audio.js';
 
 /* ── DOM ────────────────────────────────────────────── */
 
@@ -34,6 +35,9 @@ const dom = {
   briefingStep4: el('briefing-step4'),
   briefingTip: el('briefing-tip'),
   briefingStart: el('briefing-start'),
+  muteBtn: el('mute-btn'),
+  keys: el('keys'),
+  paused: el('paused'),
   statWave: el('stat-wave'),
   statCore: el('stat-core'),
   statEnergy: el('stat-energy'),
@@ -64,6 +68,14 @@ let frozen = false;
 let rebuilding = false;
 let focusCell = null;
 let renderPaused = false;
+/** 键盘光标（格坐标）。键盘与鼠标走同一条动作通道，不会行为分叉。 */
+let cursor = { x: 15, y: 16 };
+/** 玩家按 P 暂停：暂停时不推进逻辑层（时间控制属于表现层，不是规则）。 */
+let paused = false;
+/** 程序化音频：事件由逻辑层排队，这里只负责播放，不做任何判定。 */
+const audio = createAudio({ seed: 20261203 });
+/** 升级卡面的签名 —— 只在选项变了才重建 DOM（每帧重建会把点击吞掉）。 */
+let upgradeSignature = '';
 
 /**
  * 当前语言的文案表。
@@ -120,12 +132,14 @@ function updateObjective() {
 }
 
 function renderUpgrades() {
-  if (!state || state.combat.phase !== 'wave-clear') {
-    dom.upgrades.innerHTML = '';
-    return;
-  }
+  const offered = state && state.combat.phase === 'wave-clear' ? state.upgrades.offered : [];
+  const signature = offered.join('|');
+  // 没变就别重建：每帧重建按钮会把玩家正好点下去的那一下吞掉。
+  if (signature === upgradeSignature) return;
+  upgradeSignature = signature;
   dom.upgrades.innerHTML = '';
-  for (const id of state.upgrades.offered) {
+  if (!offered.length) return;
+  for (const id of offered) {
     const label = s['upgrade_' + id] || id;
     const desc = s['upgrade_' + id + '_desc'] || '';
     const btn = document.createElement('button');
@@ -134,7 +148,9 @@ function renderUpgrades() {
     small.textContent = desc;
     btn.appendChild(small);
     btn.addEventListener('click', () => {
+      audio.unlock();
       L.applyUpgrade(state, id);
+      btn.blur(); // 焦点回落到页面，键盘才不会被这颗按钮吃掉
       updateHud();
     });
     dom.upgrades.appendChild(btn);
@@ -181,27 +197,33 @@ function cellFromEvent(event) {
   return view.pickCell(event.clientX, event.clientY);
 }
 
-dom.field.addEventListener('click', (event) => {
-  if (!state) return;
-  const cell = cellFromEvent(event);
-  if (!cell) return;
-  if (!L.inBounds(cell.x, cell.y)) return;
+/**
+ * 对某一格执行「当前阶段该做的事」。
+ *
+ * 鼠标点击与键盘 Enter 共用这一条通道 —— 两条输入路径不可能出现行为分叉。
+ * 判定全在逻辑层（plantSeed / fireAt / rotateBranch），这里只负责「选哪个格子」。
+ *
+ * @feature F-025 —— 键盘操作：方向键移动光标，Enter / 空格 对光标格执行动作。
+ * @param {{x: number, y: number}} cell
+ * @returns {boolean} 是否产生了动作
+ */
+function actOnCell(cell) {
+  if (!state) return false;
+  if (!L.inBounds(cell.x, cell.y)) return false;
 
   if (state.combat.phase === 'briefing') {
     if (!L.plantSeed(state, cell.x, cell.y, pref)) toast(s.toast_grid_full);
-    updateHud();
-    return;
+    return true;
   }
   if (state.combat.phase === 'combat' || state.combat.phase === 'wave-intro') {
-    // 点敌人 → 手动点射
+    // 指着敌人 → 手动点射
     const enemy = state.enemies.find((e) => e.x === cell.x && e.y === cell.y);
     if (enemy) {
       if (!L.fireAt(state, cell.x, cell.y)) toast(s.toast_no_energy);
-      updateHud();
-      return;
+      return true;
     }
-    // 点枝干末端 → 顺时针拧一格。
-    // 尖端每 0.4 秒会长一格，玩家点到时它可能已经挪了 —— 所以在 1 格半径内就近吸附，
+    // 指着枝干末端 → 顺时针拧一格。
+    // 尖端每 0.4 秒会长一格，玩家指到时它可能已经挪了 —— 所以在 1 格半径内就近吸附，
     // 免得出现「明明点到了却没反应」。
     let tip = state.branches.find((b) => b.isTip && b.to.x === cell.x && b.to.y === cell.y);
     if (!tip) {
@@ -222,8 +244,127 @@ dom.field.addEventListener('click', (event) => {
       } else {
         focusCell = { x: tip.to.x, y: tip.to.y };
       }
+      return true;
+    }
+  }
+  return false;
+}
+
+dom.field.addEventListener('click', (event) => {
+  audio.unlock();
+  const cell = cellFromEvent(event);
+  if (!cell) return;
+  cursor = { x: cell.x, y: cell.y }; // 光标跟到鼠标点的格子，键鼠切换不迷路
+  actOnCell(cell);
+  updateHud();
+});
+
+/** 移动键盘光标（越界就停在边上）。 */
+function moveCursor(dx, dy) {
+  cursor = {
+    x: Math.max(0, Math.min(GRID_W - 1, cursor.x + dx)),
+    y: Math.max(0, Math.min(GRID_H - 1, cursor.y + dy)),
+  };
+}
+
+/** @param {boolean} on */
+function setPaused(on) {
+  paused = !!on;
+  dom.paused.hidden = !paused;
+}
+
+/** 刷新静音按钮上的文字（切语言后也要重刷）。 */
+function updateMuteLabel() {
+  dom.muteBtn.textContent = audio.muted ? s.sound_off : s.sound_on;
+  dom.muteBtn.classList.toggle('is-active', !audio.muted);
+  dom.muteBtn.setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
+}
+
+function toggleMute() {
+  audio.unlock();
+  audio.setMuted(!audio.muted);
+  updateMuteLabel();
+}
+
+/** 键位表：只记「键 → 动作」，不记任何规则。 */
+const KEY_MOVES = {
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
+};
+
+/**
+ * @feature F-025 —— 键盘操作：移动光标 / 执行 / 选强化 / 暂停 / 静音。
+ *
+ * 键位：
+ *   方向键或 WASD 移动光标；Enter 或空格对光标格执行动作；
+ *   1 / 2 / 3 选强化；P 暂停；M 静音；Esc 关简报；R 或 Enter（结算时）再来一局。
+ */
+globalThis.addEventListener('keydown', (event) => {
+  if (!state) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const code = event.code;
+
+  // 简报遮罩开着：只认「关掉它」，战场不许被键盘操作
+  if (!dom.briefing.hidden) {
+    if (code === 'Escape' || code === 'Enter' || code === 'Space') {
+      event.preventDefault();
+      audio.unlock();
+      dom.briefing.hidden = true;
+    }
+    return;
+  }
+
+  audio.unlock();
+
+  // 结算遮罩：Enter / R 再来一局
+  if (!dom.overlay.hidden) {
+    if (code === 'Enter' || code === 'KeyR') {
+      event.preventDefault();
+      newGame();
       updateHud();
     }
+    return;
+  }
+
+  if (KEY_MOVES[code]) {
+    event.preventDefault();
+    const [dx, dy] = KEY_MOVES[code];
+    moveCursor(dx, dy);
+    return;
+  }
+
+  if (code === 'Enter' || code === 'Space') {
+    event.preventDefault();
+    actOnCell(cursor);
+    updateHud();
+    return;
+  }
+
+  if (/^(Digit|Numpad)[123]$/.test(code)) {
+    const index = Number(code.slice(-1)) - 1;
+    if (state.combat.phase === 'wave-clear' && state.upgrades.offered[index]) {
+      event.preventDefault();
+      L.applyUpgrade(state, state.upgrades.offered[index]);
+      updateHud();
+    }
+    return;
+  }
+
+  if (code === 'KeyP') {
+    event.preventDefault();
+    setPaused(!paused);
+    return;
+  }
+
+  if (code === 'KeyM') {
+    event.preventDefault();
+    toggleMute();
   }
 });
 
@@ -282,22 +423,34 @@ dom.prefs.addEventListener('click', (event) => {
     const lastSeed = state.seeds[state.seeds.length - 1];
     L.setSeedPreference(state, lastSeed.id, pref);
   }
+  btn.blur();
   updateHud();
 });
 
 dom.startBtn.addEventListener('click', () => {
   if (!state) return;
+  audio.unlock();
   L.startBattle(state);
+  dom.startBtn.blur();
   updateHud();
 });
 
 dom.overlayAgain.addEventListener('click', () => {
+  audio.unlock();
   newGame();
+  dom.overlayAgain.blur();
   updateHud();
 });
 
 dom.briefingStart.addEventListener('click', () => {
+  audio.unlock();
   dom.briefing.hidden = true;
+  dom.briefingStart.blur();
+});
+
+dom.muteBtn.addEventListener('click', () => {
+  toggleMute();
+  dom.muteBtn.blur();
 });
 
 for (const btn of document.querySelectorAll('.lang-btn')) {
@@ -316,6 +469,7 @@ function applyStrings() {
     const value = s[key];
     if (value) node.textContent = value;
   }
+  updateMuteLabel();
 }
 
 /* ── 主循环（定步长喂逻辑层） ──────────────────────── */
@@ -327,8 +481,11 @@ function frame(now) {
 
   while (acc >= STEP) {
     acc -= STEP;
-    if (state && !frozen) L.advance(state, STEP);
+    if (state && !frozen && !paused) L.advance(state, STEP);
   }
+
+  // 逻辑层判完的离散事件 → 程序化音频。表现层只播放，不判定。
+  if (state) audio.playAll(L.drainEvents(state));
 
   if (toastTimer > 0) {
     toastTimer -= delta;
@@ -336,6 +493,7 @@ function frame(now) {
   }
 
   if (view && state && !renderPaused) {
+    view.setCursor(cursor);
     if (focusCell) {
       const ratio = Math.min(1, state.combat.cooldown.rotate / ROTATE_COOLDOWN);
       view.setFocus({ x: focusCell.x, y: focusCell.y, ratio });
@@ -374,6 +532,8 @@ function newGame() {
   state = L.createGame({ seed: 20261203 });
   acc = 0;
   dom.overlay.hidden = true;
+  setPaused(false);
+  upgradeSignature = '';
 }
 
 /* ── 启动 ───────────────────────────────────────────── */
@@ -414,9 +574,18 @@ async function main() {
    */
   Object.defineProperty(window, '__bastion', {
     get: () => ({
-      state,
-      lang,
-      pref,
+      // 全部用 getter：钩子返回的是一个**快照对象**，如果直接写 state: state，
+      // 调用方拿到的 b.state 会停在取钩子的那一刻（重开一局后就是上一局的旧状态）。
+      // 浏览器自查脚本已经因为这个踩过一次坑。
+      get state() { return state; },
+      get lang() { return lang; },
+      get pref() { return pref; },
+      get cursor() { return { ...cursor }; },
+      get paused() { return paused; },
+      get muted() { return audio.muted; },
+      audio,
+      /** 逻辑层模块本身：自查脚本要用它构造局面（规则仍然只有一份）。 */
+      logic: L,
       backend: view ? view.backend : 'none',
       stats: view ? view.stats : null,
       view,
@@ -428,6 +597,11 @@ async function main() {
       },
       thaw() {
         frozen = false;
+      },
+      /** 重开一局（与「再来一局」按钮同一条路径）。 */
+      restart() {
+        newGame();
+        updateHud();
       },
       /** 暂停/恢复绘制（截图前停画，画布才不会一直重绘导致截不到稳定帧）。 */
       pauseRender(on) {

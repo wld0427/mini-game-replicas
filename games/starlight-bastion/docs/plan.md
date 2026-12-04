@@ -97,13 +97,15 @@ cd games/starlight-bastion && node --test test/render.test.mjs && node scripts/r
 **验收命令**
 
 ```bash
-cd games/starlight-bastion && node scripts/smoke.mjs && node scripts/static-sweep.mjs .
+cd games/starlight-bastion && node --test test/*.test.mjs
+cd /workspace/mini-game-replicas && node scripts/static-sweep.mjs && npx eslint scripts games
 ```
 
 **期望输出**
-- 冒烟测试：拖动枝干 → 体素方向改变；点射 → 敌人 HP 下降；共振条件满足 → 演出触发；
-  全流程跑通一次胜利结局
+- 浏览器冒烟（`test/interaction.browser.test.mjs`，真实浏览器真手点）：点格子种核 / 拧枝干 /
+  点射 / 键盘操作 / 音频真的合成 / 共振演出触发并恢复；全程零 JS 报错
 - 静态体检：`i18n 键缺失 = 0`、`DOM id 对不上 = 0`
+- ESLint：`0 problems`
 
 **完成标准**
 - 每条功能在代码里有 `@feature F-0xx`、测试里有 `@covers F-0xx`

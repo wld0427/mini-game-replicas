@@ -126,7 +126,7 @@ const SECRET_PATTERNS = [
   { re: /gh[pousr]_[A-Za-z0-9]{16,}/, msg: '疑似 GitHub token' },
   { re: /AKIA[0-9A-Z]{16}/, msg: '疑似 AWS Access Key' },
   { re: /sk-[A-Za-z0-9]{20,}/, msg: '疑似 OpenAI API key' },
-  { re: /(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}['"]/i, msg: '疑似硬编码凭证' },
+  { re: /(?:api[_-]?key|secret|password|passwd|token)\s*[:=]\s*['"][A-Za-z0-9_-]{16,}['"]/i, msg: '疑似硬编码凭证' },
   { re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, msg: '疑似私钥文件内容' },
 ];
 

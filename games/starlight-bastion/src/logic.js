@@ -66,6 +66,40 @@ export function energyBudget(state) {
   return state.core.level * ENERGY_PER_LEVEL;
 }
 
+/* ── 事件队列（表现层的触发源） ─────────────────────── */
+
+/** 事件队列上限：没人消费时（纯逻辑模拟跑几千步）也不能无限增长。 */
+const EVENT_QUEUE_MAX = 256;
+
+/**
+ * 记一条事件。
+ *
+ * 「发生了什么」由逻辑层判定并记下来；表现层只负责读走并播放。
+ * 这样音频与演出都不会成为规则的第二实现 —— 它们拿到的永远是逻辑层已经判完的事实。
+ *
+ * @feature F-026 —— 程序化音频的事件源：离散事件由逻辑层排队，表现层消费。
+ * @param {object} state
+ * @param {string} type
+ * @param {object} [data]
+ */
+function emit(state, type, data) {
+  if (!state.events) state.events = [];
+  if (state.events.length >= EVENT_QUEUE_MAX) state.events.shift();
+  state.events.push({ type, time: state.time, ...(data || {}) });
+}
+
+/**
+ * 取走并清空事件队列。
+ * @feature F-026
+ * @param {object} state
+ * @returns {Array<{type: string, time: number}>}
+ */
+export function drainEvents(state) {
+  const events = state.events || [];
+  state.events = [];
+  return events;
+}
+
 /* ── 地形与状态创建 ─────────────────────────────────── */
 
 /**
@@ -167,6 +201,8 @@ export function createGame(options = {}) {
     upgrades: { offered: [], taken: [] },
     settings: { quality: 'high', lang: 'zh' },
     score: 0,
+    // 事件队列：逻辑层判完的离散事实排在这里，表现层（音频 / 演出）读走后清空
+    events: [],
   };
   buildTerrain(state);
   return state;
@@ -251,6 +287,7 @@ export function plantSeed(state, x, y, pref) {
   state.seeds.push(seed);
   // 种核挨着晶核 → 这枚核直接通电（这是「种核要贴晶核」规则的由来）
   addContactEdges(state, { id: seed.id, seedId: seed.id, dir }, { x, y }, { x, y });
+  emit(state, 'plant', { x, y, seedId: seed.id, pref });
   return true;
 }
 
@@ -272,6 +309,7 @@ export function setSeedPreference(state, seedId, pref) {
   seed.dir = preferredDirection(state, seed.x, seed.y, pref);
   const tip = tipBranchOf(state, seed);
   if (tip) tip.dir = seed.dir;
+  emit(state, 'pref', { seedId, pref });
   return true;
 }
 
@@ -468,6 +506,7 @@ export function stepGrowth(state) {
   if (added.length > 0) state.core.energy = 0;
   state.energy.bound = countBoundVoxels(state);
   state.stats.growthRounds += 1;
+  if (added.length > 0) emit(state, 'grow', { count: added.length });
   return { added, count: added.length };
 }
 
@@ -559,6 +598,7 @@ export function rotateBranch(state, branchId, dir) {
   if (!branch.isTip) return false;
   branch.dir = dir;
   state.combat.cooldown.rotate = ROTATE_COOLDOWN;
+  emit(state, 'rotate', { branchId, dir, x: branch.to.x, y: branch.to.y });
   return true;
 }
 
@@ -616,6 +656,7 @@ export function pruneBranch(state, branchId) {
   state.energy.spent = Math.max(0, state.energy.spent - refunded);
   state.core.energy = Math.min(state.energy.budget, state.core.energy + refunded);
   state.energy.bound = countBoundVoxels(state);
+  emit(state, 'prune', { removed, refunded });
   return { removed, refunded };
 }
 
@@ -737,6 +778,7 @@ export function triggerResonance(state) {
   state.combat.timeScale = RESONANCE_TIME_SCALE;
   state.stats.resonanceCount += 1;
   fireResonanceVolley(state);
+  emit(state, 'resonance', { cycles: detectCycles(state) });
   return true;
 }
 
@@ -843,6 +885,7 @@ export function updateTowers(state, dt) {
     shots += 1;
     if (target.hp <= 0) killEnemy(state, target);
   }
+  if (shots > 0) emit(state, 'towerShot', { shots });
   return shots;
 }
 
@@ -863,6 +906,7 @@ export function fireAt(state, x, y) {
   enemy.hp -= FIRE_DAMAGE;
   state.stats.shotsFired += 1;
   if (enemy.hp <= 0) killEnemy(state, target0(enemy));
+  emit(state, 'fire', { x, y });
   return true;
 }
 
@@ -891,6 +935,7 @@ export function killEnemy(state, enemy) {
   state.energy.recovered += fragments;
   state.core.ammo = Math.min(state.core.ammo + fragments, AMMO_MAX);
   state.core.energy = Math.min(state.core.energy + fragments, state.energy.budget);
+  emit(state, 'kill', { enemyType: enemy.type, x: enemy.x, y: enemy.y });
 }
 
 /** 点射蓄能上限。 */
@@ -906,11 +951,13 @@ export const AMMO_MAX = 12;
  */
 export function damageCore(state, amount) {
   state.core.hp -= amount;
+  emit(state, 'coreHit', { amount, hp: Math.max(0, state.core.hp) });
   if (state.core.hp <= 0) {
     state.core.hp = 0;
     state.combat.phase = 'defeat';
     state.combat.subPhase = 'normal';
     state.score = 0; // 挂机也要零分：分数只在过关时结算
+    emit(state, 'defeat', {});
     return true;
   }
   return false;
@@ -975,6 +1022,7 @@ export function updateWaves(state, dt) {
     });
     state.nextId += 1;
     state.waves.spawned += 1;
+    emit(state, 'spawn', { enemyType: item.type, x: point.x, y: point.y });
   }
 }
 
@@ -1047,6 +1095,7 @@ export function applyUpgrade(state, id) {
   }
   if (applied) {
     state.upgrades.taken.push(id);
+    emit(state, 'upgrade', { id });
     if (state.combat.phase === 'wave-clear') {
       state.combat.phase = 'wave-intro';
       state.combat.phaseTimer = WAVE_BREAK;
@@ -1255,6 +1304,7 @@ export function advance(state, dt) {
       state.combat.subPhase = 'normal';
       state.combat.timeScale = 1;
       state.combat.resonanceCooldown = RESONANCE_COOLDOWN;
+      emit(state, 'resonanceEnd', {});
     }
   } else if (state.combat.resonanceCooldown > 0) {
     state.combat.resonanceCooldown = Math.max(0, state.combat.resonanceCooldown - dt);
@@ -1277,6 +1327,7 @@ export function advance(state, dt) {
       state.combat.subPhase = 'normal';
       state.waves.queue = buildWaveQueue(state, state.waves.index);
       state.waves.waveTime = 0;
+      emit(state, 'waveStart', { index: state.waves.index });
     }
   } else if (state.combat.phase === 'combat') {
     updateWaves(state, worldDt);
@@ -1290,10 +1341,12 @@ export function advance(state, dt) {
       if (state.waves.index >= WAVE_COUNT) {
         state.combat.phase = 'victory';
         state.score = computeScore(state);
+        emit(state, 'victory', {});
       } else {
         state.combat.phase = 'wave-clear';
         state.combat.phaseTimer = 0;
         rollUpgrades(state);
+        emit(state, 'waveClear', { index: state.waves.index });
       }
     }
   }
@@ -1330,6 +1383,7 @@ export function startBattle(state) {
   if (state.combat.phase !== 'briefing') return false;
   state.combat.phase = 'wave-intro';
   state.combat.phaseTimer = WAVE_INTRO;
+  emit(state, 'battleStart', {});
   return true;
 }
 

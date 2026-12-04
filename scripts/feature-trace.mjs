@@ -109,7 +109,7 @@ async function collectTestMarkers(dir) {
   return found;
 }
 
-async function auditGame(gameDir, { reportOnly }) {
+async function auditGame(gameDir) {
   const slug = path.basename(gameDir);
   const problems = [];
 
@@ -195,7 +195,7 @@ async function main() {
   }
 
   const results = [];
-  for (const dir of gameDirs) results.push(await auditGame(dir, { reportOnly }));
+  for (const dir of gameDirs) results.push(await auditGame(dir));
 
   let totalProblems = 0;
   for (const r of results) {
