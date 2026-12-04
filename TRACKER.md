@@ -43,7 +43,7 @@
 
 | # | 游戏 | 参考 slug | 玩法内核 | 目录 | 立项 | 设计 | 计划 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://diocxgbpp63i2.space.mcode.cn | **开发中**（阶段 2 已完成 · 阶段 3 进行中） |
+| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://jpd1bwyktn03f.space.mcode.cn | **开发中**（阶段 3 已完成 · 阶段 4 待启动） |
 
 > 三份文档已通过 `node scripts/design-review.mjs games/starlight-bastion`（EXIT=0）。
 >
@@ -122,6 +122,17 @@
 > **候选来源与筛选**：`scripts/candidate-screen.mjs`（规则全在代码里，可 diff 可复核）
 > 对 431 条候选量化排序 → `docs/research/candidate-screen.tsv`；
 > 决赛三选一对比见 `docs/research/candidate-shortlist.md`。
+>
+> **2026-12-04 阶段 3 已完成**（交互与表现层收尾），门禁 `node scripts/gate.mjs` → `GATE_EXIT=0`（10 道闸门全绿，新增 ESLint 一道）。
+>
+> - 交付：`assets/audio.js`（程序化音频）+ 逻辑层事件队列（`emit` / `drainEvents`）+ 键盘操作 + 共振演出动效
+>   + `test/audio.test.mjs`（8 条）+ `test/interaction.browser.test.mjs` 扩到 14 条
+> - 功能清单扩到 F-001 ~ F-027（新增 F-025 键盘操作 / F-026 程序化音频 / F-027 共振演出动效），追溯矩阵 27/27 完整。
+> - **ESLint 真正接进门禁**：新增 `eslint.config.js`（flat config，只管通用 JS 规则）+ `scripts/gate.mjs` 新增一道闸门；
+>   存量 7 款已冻结，配置里显式 ignore（不追溯）。上一轮任务提示说「门禁已新增 ESLint」，实测仓库里并没有 —— 这轮补上了。
+> - 音频与演出都只消费逻辑层已判完的事件，**不成为规则的第二实现**；渲染后端对照仍 `BACKENDS_OK`。
+> - 部署：https://jpd1bwyktn03f.space.mcode.cn（首页与 10 个关键资源 curl 全 200）
+> - 下一轮：**阶段 4 美术达标与交付**（`docs/art-direction.md` + 4 张截图 + 7 维评分卡 + 第 9 道闸门 `scripts/art-review.mjs`，必须自带坏样本自测）。
 
 ## 进度快照（2026-11-27）
 
