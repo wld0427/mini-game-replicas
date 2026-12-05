@@ -1066,3 +1066,41 @@ test('F-026 没人取事件时队列有上限，不会无限增长', () => {
   }
   assert.ok(s.events.length <= 256, `事件队列长度 ${s.events.length} 超过上限 256`);
 });
+
+/** @covers F-028 */
+test('F-028 炮击事件带命中明细：起点是炮体、终点是敌人、距离不超过射程', () => {
+  const s = L.createGame({ seed: 4242 });
+  L.plantSeed(s, 15, 16, 'enemy');
+  L.plantSeed(s, 17, 16, 'light');
+  for (let i = 0; i < 8; i += 1) {
+    s.core.energy = s.energy.budget;
+    L.stepGrowth(s);
+  }
+  L.startBattle(s);
+
+  let shot = null;
+  let before = [];
+  for (let i = 0; i < 900 && !shot; i += 1) {
+    if (s.combat.phase === 'wave-clear' && s.upgrades.offered.length > 0) {
+      L.applyUpgrade(s, s.upgrades.offered[0]);
+    }
+    L.drainEvents(s);
+    before = s.enemies.map((e) => ({ x: e.x, y: e.y }));
+    L.advance(s, 0.1);
+    shot = s.events.find((e) => e.type === 'towerShot') || null;
+  }
+  assert.ok(shot, '推进后应当出现炮击事件');
+  assert.ok(Array.isArray(shot.hits), '炮击事件必须带 hits 明细（表现层靠它画光束）');
+  assert.equal(shot.hits.length, shot.shots, '明细条数必须等于开火次数');
+  // 敌人先移动、炮体后开火：终点是这一步里敌人所在的格子
+  const after = s.enemies.map((e) => ({ x: e.x, y: e.y }));
+  for (const hit of shot.hits) {
+    const voxel = s.voxels.get(hit.from.y * GRID_W + hit.from.x);
+    assert.ok(voxel, `起点格必须是体素：${hit.from.x},${hit.from.y}`);
+    assert.equal(voxel.type, 'turret', '起点必须是炮体');
+    const seen = [...before, ...after].some((e) => e.x === hit.to.x && e.y === hit.to.y);
+    assert.ok(seen, `终点必须是这一步里敌人所在的格子：${hit.to.x},${hit.to.y}`);
+    const dist = Math.abs(hit.from.x - hit.to.x) + Math.abs(hit.from.y - hit.to.y);
+    assert.ok(dist <= s.stats.turretRange, `射程外不该开火：${dist} > ${s.stats.turretRange}`);
+  }
+});

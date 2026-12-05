@@ -12,6 +12,8 @@
  *   4. 全量测试          scripts/run-tests.mjs
  *   4b. 静态体检         scripts/static-sweep.mjs（i18n 键 / DOM id 自洽）
  *   4c. 过门禁后自查     docs/audit/<slug>.postgate.audit.browser.mjs（浏览器实证）
+ *   4e. 美术表现力        scripts/art-review.mjs（第 9 道闸门：色板 / 截图 / 规则只有一份）
+ *   4f. 第 9 道闸门自测   scripts/art-review.mjs --selftest（坏样本自证）
  *   5. 验收记录核对      docs/acceptance.md 覆盖全部功能 ID
  *   6. 追踪表一致性      games/ 下的项目必须在 TRACKER.md 登记；
  *                       标记为「已交付」的项目必须全部通过以上检查
@@ -238,6 +240,25 @@ async function main() {
   const toolSelfTest = await run('lib/game-state.test.mjs', ['--test']);
   passed = check('门禁工具自测（坏样本自证）', toolSelfTest.code === 0,
     toolSelfTest.code === 0 ? '7/7 通过' : '自测未通过') && passed;
+
+  // 4e. 美术表现力（第 9 道闸门）：色板落地 / 4 张截图不是纯色 / 规则只有一份。
+  // 「好不好看」机器判不了，由人按 7 维评分卡打分（docs/acceptance.md）；
+  // 这一道管的是机器判得了的那部分。
+  const art = await run('art-review.mjs', targets);
+  passed = check('美术表现力（色板 / 截图 / 规则只有一份）', art.code === 0,
+    art.code === 0 ? '色板外颜色 0 处，截图非纯色' : '见下方输出') && passed;
+  if (art.code !== 0) {
+    console.log(art.out.split('\n').slice(-25).map((l) => `      ${l}`).join('\n'));
+  }
+
+  // 4f. 第 9 道闸门自测：坏样本必须被抓出来
+  // （纯色截图 / 缺色板的 art-direction / 把渲染写进 logic.js / 色板外的颜色）
+  const artSelfTest = await run('art-review.mjs', ['--selftest']);
+  passed = check('第 9 道闸门自测（坏样本自证）', artSelfTest.code === 0,
+    artSelfTest.code === 0 ? '4 个坏样本全部被抓，合格样本通过' : '自测未通过') && passed;
+  if (artSelfTest.code !== 0) {
+    console.log(artSelfTest.out.split('\n').map((l) => `      ${l}`).join('\n'));
+  }
 
   // 5 + 6. 追踪表一致性：games/ 必须在 TRACKER.md 登记；「已交付」必须过门禁
   // （registered / delivered / frozen 已在开头读过 TRACKER 时解析好）

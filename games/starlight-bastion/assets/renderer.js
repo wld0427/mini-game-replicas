@@ -28,7 +28,8 @@ import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 import {
   buildRenderData, visibleVoxelFingerprint,
-  SCENE_COLORS, VOXEL_COLORS, ENEMY_COLORS, cellToWorld, GRID_SIZE, CELL_SIZE,
+  PALETTE, SCENE_COLORS, VOXEL_COLORS, ENEMY_COLORS, ENEMY_VISUALS,
+  cellToWorld, GRID_SIZE, CELL_SIZE,
 } from '../src/render/adapter.js';
 // 共振时长是纯数值：演出要按它算进度（0→1），但「有没有共振」仍然只由逻辑层给。
 import { RESONANCE_DURATION } from '../src/logic/constants.js';
@@ -49,30 +50,60 @@ function makeRandom(seed) {
 
 /** 用 ImprovedNoise 生成星云底纹（RGBA DataTexture）。 */
 function makeNebulaTexture(seed) {
-  const size = 128;
+  const size = 512;
   const noise = new ImprovedNoise();
   const data = new Uint8Array(size * size * 4);
   const nebula = new THREE.Color(SCENE_COLORS.nebula);
-  const lift = new THREE.Color('#141c33');
+  const lift = new THREE.Color(SCENE_COLORS.ground);
+  const cold = new THREE.Color(PALETTE.base3);
+  const star = new THREE.Color(SCENE_COLORS.starlight);
+  const random = makeRandom(seed + 7);
   const mixed = new THREE.Color();
+  const half = size / 2;
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       let v = 0;
       let amp = 0.5;
-      let freq = 0.035;
+      let freq = 0.009;
       for (let o = 0; o < 4; o += 1) {
         v += amp * noise.noise(x * freq, y * freq, seed % 17);
         amp *= 0.5;
         freq *= 2.1;
       }
       v = Math.max(0, Math.min(1, v * 1.4 + 0.18));
-      mixed.copy(lift).lerp(nebula, v * 0.62);
+      // 第二层：另一组噪声的冷色云带。两种云叠起来才像星云，而不是一张紫色渐变。
+      let w = 0;
+      let amp2 = 0.5;
+      let freq2 = 0.014;
+      for (let o = 0; o < 3; o += 1) {
+        w += amp2 * noise.noise(x * freq2 + 31.7, y * freq2 - 12.3, (seed % 13) + 5);
+        amp2 *= 0.5;
+        freq2 *= 2.2;
+      }
+      w = Math.max(0, Math.min(1, w * 1.5 + 0.12));
+      // 中心亮、四周暗：把视线往晶核那一带推（构图上的视觉重心）
+      const dx = (x - half) / half;
+      const dy = (y - half) / half;
+      const radial = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 1.3);
+      mixed.copy(lift).lerp(nebula, v * 0.85 * (0.3 + radial * 0.7));
+      mixed.lerp(cold, w * 0.55 * (0.35 + radial * 0.65));
       const i = (y * size + x) * 4;
       data[i] = Math.round(mixed.r * 255);
       data[i + 1] = Math.round(mixed.g * 255);
       data[i + 2] = Math.round(mixed.b * 255);
       data[i + 3] = 255;
     }
+  }
+  // 星点：稀疏的亮点直接烘进底纹 —— 战场是「看得见星空的玻璃平台」，
+  // 远景层不靠额外几何体，俯视机位下也照样有纵深。
+  for (let s = 0; s < 620; s += 1) {
+    const x = Math.floor(random() * size);
+    const y = Math.floor(random() * size);
+    const bright = 0.3 + random() * 0.7;
+    const i = (y * size + x) * 4;
+    data[i] = Math.round(data[i] + (star.r * 255 - data[i]) * bright);
+    data[i + 1] = Math.round(data[i + 1] + (star.g * 255 - data[i + 1]) * bright);
+    data[i + 2] = Math.round(data[i + 2] + (star.b * 255 - data[i + 2]) * bright);
   }
   const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   texture.needsUpdate = true;
@@ -91,7 +122,7 @@ function makeGridTexture() {
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, size, size);
   const step = size / cells;
-  g.strokeStyle = 'rgba(125, 141, 177, 0.30)';
+  g.strokeStyle = 'rgba(219, 230, 255, 0.32)';
   g.lineWidth = 1;
   g.beginPath();
   for (let i = 0; i <= cells; i += 1) {
@@ -109,27 +140,168 @@ function makeGridTexture() {
   return texture;
 }
 
-/** 星点（Points）。 */
+/**
+ * 前景浮尘（Points）：飘在战场上方的细小光点。
+ *
+ * 机位是俯视，地面铺满整帧 —— 放在地面以下的星空永远看不见。
+ * 所以把星点改成**前景层**：离镜头近、尺寸小、透明度低，
+ * 画面因此多一层「隔着星尘看战场」的纵深。
+ */
 function makeStars(seed) {
-  const count = 420;
+  const count = 150;
   const positions = new Float32Array(count * 3);
   const random = makeRandom(seed);
   for (let i = 0; i < count; i += 1) {
-    positions[i * 3] = (random() - 0.5) * 120;
-    positions[i * 3 + 1] = (random() - 0.5) * 120;
-    positions[i * 3 + 2] = 24 + random() * 40;
+    positions[i * 3] = (random() - 0.5) * 44;
+    positions[i * 3 + 1] = (random() - 0.5) * 44 - 1;
+    positions[i * 3 + 2] = 5 + random() * 11;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const material = new THREE.PointsMaterial({
-    color: 0xdbe6ff,
-    size: 0.32,
+    color: new THREE.Color(SCENE_COLORS.starlight),
+    size: 0.17,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.4,
     depthWrite: false,
+    fog: false,
   });
   return new THREE.Points(geometry, material);
+}
+
+/**
+ * 体素表面贴图：一圈斜面高光 + 接缝压暗 + 颗粒（灰度，乘到材质色上）。
+ *
+ * 灰度值全部由代码算出来（不用颜色字面量）：它表达的是「表面起伏」而不是色相，
+ * 所以不占用色板名额。没有这层贴图，每个体素就是一块纯色 —— 美术基线 S5 判不通过。
+ */
+function makePanelTexture() {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext('2d');
+  const image = g.createImageData(size, size);
+  const random = makeRandom(90210);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const edge = Math.min(x, y, size - 1 - x, size - 1 - y);
+      let v = 0.84;
+      if (edge < 2) v = 0.52;
+      else if (edge < 5) v = 1.0;
+      v += (random() - 0.5) * 0.1;
+      const byte = Math.max(0, Math.min(255, Math.round(v * 255)));
+      const i = (y * size + x) * 4;
+      image.data[i] = byte;
+      image.data[i + 1] = byte;
+      image.data[i + 2] = byte;
+      image.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 战场边框贴图：一圈亮线 + 向内收的柔光 —— 把 32×32 的可种区域框成一块「平台」。 */
+function makeFieldFrameTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext('2d');
+  const image = g.createImageData(size, size);
+  const tint = new THREE.Color(SCENE_COLORS.crystal);
+  const line = 5;
+  const glow = 22;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const d = Math.min(x, y, size - 1 - x, size - 1 - y);
+      let a = 0;
+      if (d < line) a = 0.55;
+      else if (d < line + glow) a = 0.2 * (1 - (d - line) / glow);
+      const i = (y * size + x) * 4;
+      image.data[i] = Math.round(tint.r * 255);
+      image.data[i + 1] = Math.round(tint.g * 255);
+      image.data[i + 2] = Math.round(tint.b * 255);
+      image.data[i + 3] = Math.round(a * 255);
+    }
+  }
+  g.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 晶核光晕贴图：中心亮、边缘淡出的径向渐变（加色混合用）。 */
+function makeHaloTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const g = canvas.getContext('2d');
+  const image = g.createImageData(size, size);
+  const tint = new THREE.Color(SCENE_COLORS.crystal);
+  const half = size / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = (x - half) / half;
+      const dy = (y - half) / half;
+      const falloff = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy));
+      const i = (y * size + x) * 4;
+      image.data[i] = Math.round(tint.r * 255);
+      image.data[i + 1] = Math.round(tint.g * 255);
+      image.data[i + 2] = Math.round(tint.b * 255);
+      image.data[i + 3] = Math.round(falloff * falloff * 255);
+    }
+  }
+  g.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 晶核光柱贴图：两侧淡出、越往上越淡的竖条（加色混合用）。 */
+function makePillarTexture() {
+  const width = 64;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext('2d');
+  const image = g.createImageData(width, height);
+  const tint = new THREE.Color(SCENE_COLORS.crystal);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const across = 1 - Math.abs((x + 0.5) / width - 0.5) * 2;
+      const up = 1 - (y + 0.5) / height;
+      const i = (y * width + x) * 4;
+      image.data[i] = Math.round(tint.r * 255);
+      image.data[i + 1] = Math.round(tint.g * 255);
+      image.data[i + 2] = Math.round(tint.b * 255);
+      image.data[i + 3] = Math.round(across * across * Math.pow(up, 1.4) * 255);
+    }
+  }
+  g.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** 敌人几何体：按 ENEMY_VISUALS 的形状语言生成（方块 / 尖刺 / 厚板）。 */
+function makeEnemyGeometry(visual) {
+  if (visual.shape === 'spike') {
+    const geometry = new THREE.ConeGeometry(visual.size * 0.62, visual.tall, 4);
+    // 圆锥默认沿 +y，而场景的「上」是 +z
+    geometry.rotateX(Math.PI / 2);
+    geometry.translate(0, 0, visual.tall / 2);
+    return geometry;
+  }
+  const geometry = new THREE.BoxGeometry(visual.size, visual.size, visual.tall);
+  geometry.translate(0, 0, visual.tall / 2);
+  return geometry;
 }
 
 /** 等 n 帧（让渲染管线真正跑起来）。 */
@@ -255,17 +427,21 @@ async function buildRenderer(canvas, options = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_COLORS.base);
 
-  const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 300);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 300);
   // 场景的「上」是 +z，而 three.js 相机的默认 up 是 (0,1,0) ——
   // 不改的话相机会侧躺，画面上下翻转，**点击映射到对面格子**（玩家会完全摸不着头脑）。
   camera.up.set(0, 0, 1);
-  // 机位：俯角要大一点 —— 晶核、敌人入口（左侧）与生长区必须**都在画面里**,
-  // 否则玩家想点的地方点不到（实测这一组能把 8 个关键格全部框住）。
-  camera.position.set(0, -13, 36);
-  camera.lookAt(0, -2, 0);
+  // 机位：俯角要大一点 —— 晶核、敌人入口（左侧）与生长区必须**都在画面里**，
+  // 否则玩家想点的地方点不到。
+  //
+  // 这一组是量出来的：把 32×32 网格的四个角投影到画布上，四边都留 30px 余量
+  // （680px 画布）。之前那组（-13/36、fov 48）把近处的两个角切掉了 24px ——
+  // 玩家点不到左下角与右下角的格子。
+  camera.position.set(0, -15, 40);
+  camera.lookAt(0, -1.5, 0);
 
-  // 光照：主光（带阴影）+ 环境光 + 半球光（天顶冷、地面暖）
-  const key = new THREE.DirectionalLight(0xfff2d8, 1.45);
+  // 光照三层（美术基线 S2）：主光（带阴影）+ 环境光 + 边缘光，另加半球光补天顶/地面
+  const key = new THREE.DirectionalLight(new THREE.Color(PALETTE.starlight), 1.45);
   key.position.set(14, -12, 26);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -276,15 +452,22 @@ async function buildRenderer(canvas, options = {}) {
   key.shadow.camera.far = 90;
   key.shadow.bias = -0.0015;
   scene.add(key);
-  scene.add(new THREE.AmbientLight(0x4a6ea8, 0.55));
-  scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x2a1a3a, 0.45));
+  scene.add(new THREE.AmbientLight(new THREE.Color(PALETTE.base3), 0.62));
+  scene.add(new THREE.HemisphereLight(new THREE.Color(PALETTE.starlight), new THREE.Color(PALETTE.ink), 0.45));
+  // 边缘光：从机位对面的斜后方打过来，只勾形体的暗面轮廓 —— 形体不再是一坨明暗
+  const rim = new THREE.DirectionalLight(new THREE.Color(PALETTE.crystal), 0.9);
+  rim.position.set(-20, 22, 9);
+  scene.add(rim);
 
   // 地面：星云底纹
   const groundTex = makeNebulaTexture(seed);
   groundTex.repeat.set(1, 1);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(90, 90),
-    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.98, metalness: 0.0, color: 0xc8d2f0 }),
+    // 地面必须用 MeshStandardMaterial：实测换成 MeshLambertMaterial 之后，
+    // 这张 DataTexture 在节点管线里采出来是黑的（星云与星点全没了，地面变成一片墨色）。
+    // 粗糙度 0.98 的哑光面用 PBR 并不浪费 —— 换材质省下的那点帧时间抵不上画面塌掉。
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.98, metalness: 0.0, color: new THREE.Color(PALETTE.starlight) }),
   );
   ground.position.z = -0.55;
   ground.receiveShadow = true;
@@ -299,8 +482,16 @@ async function buildRenderer(canvas, options = {}) {
   gridPlane.position.z = -0.5;
   scene.add(gridPlane);
 
+  // 平台边框：把可种区域框出来，构图上有个「舞台」边界，视线不会漫出去
+  const framePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(GRID_SIZE * CELL_SIZE + 1, GRID_SIZE * CELL_SIZE + 1),
+    new THREE.MeshBasicMaterial({ map: makeFieldFrameTexture(), transparent: true, depthWrite: false, opacity: 0.85 }),
+  );
+  framePlane.position.z = -0.48;
+  scene.add(framePlane);
+
   // 远处淡出：给画面一点纵深
-  scene.fog = new THREE.Fog(SCENE_COLORS.base, 26, 74);
+  scene.fog = new THREE.Fog(SCENE_COLORS.base, 30, 90);
   scene.add(makeStars(seed));
 
   // 体素：**按类型分实例网格**。
@@ -315,17 +506,26 @@ async function buildRenderer(canvas, options = {}) {
     { key: 'branch', color: VOXEL_COLORS.branch, emissive: 0.08 },
     { key: 'turret', color: VOXEL_COLORS.turret, emissive: 0.35 },
     { key: 'turretDark', color: VOXEL_COLORS.turretDark, emissive: 0.02 },
-    { key: 'vein', color: VOXEL_COLORS.vein, emissive: 0.0 },
-    { key: 'debris', color: VOXEL_COLORS.debris, emissive: 0.0 },
+    // 石头（矿脉 / 碎石）必须自发光托底。实测：顶面只吃到主光 1.45x0.815 和偏蓝的环境光，
+    // 经 ACES 压缩后 #46506b 掉到 (22,39,70) —— 正好撞上断电炮体 base2 那一档 (0,7,35)，
+    // 玩家分不出「石头」和「没电的炮」。0.7 是按渲染管线（主光 + 环境 + 半球 + 边缘光
+    // -> ACES -> sRGB）标定出来的，落点约 (62,80,124)，接近色板标称的灰 (70,80,107)。
+    { key: 'vein', color: VOXEL_COLORS.vein, emissive: 0.7 },
+    { key: 'debris', color: VOXEL_COLORS.debris, emissive: 0.7 },
   ];
   const voxelMeshes = new Map();
   /** 各类型体素的基础自发光强度 —— 共振演出结束后要还原回这个值。 */
   const VOXEL_EMISSIVE = new Map(VOXEL_MESH_DEFS.map((def) => [def.key, def.emissive]));
+  // 表面贴图：斜面 + 接缝 + 颗粒。矿脉/残骸是石头，不给高光变化（粗糙度贴图只给金属质感的）
+  const panelTex = makePanelTexture();
+  const isRock = (key) => key === 'vein' || key === 'debris';
   for (const def of VOXEL_MESH_DEFS) {
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(def.color),
-      roughness: def.key === 'vein' || def.key === 'debris' ? 0.95 : 0.42,
-      metalness: def.key === 'vein' || def.key === 'debris' ? 0.0 : 0.16,
+      map: panelTex,
+      roughness: isRock(def.key) ? 0.95 : 0.42,
+      roughnessMap: isRock(def.key) ? null : panelTex,
+      metalness: isRock(def.key) ? 0.0 : 0.16,
       emissive: new THREE.Color(def.color),
       emissiveIntensity: def.emissive,
     });
@@ -345,7 +545,8 @@ async function buildRenderer(canvas, options = {}) {
     new THREE.MeshBasicMaterial({
       color: SCENE_COLORS.crystal,
       transparent: true,
-      opacity: 0.24,
+      // 预览是「下一步会长成什么样」的唯一画面提示，太淡就等于没有
+      opacity: 0.45,
       depthWrite: false,
     }),
     MAX_VOXELS,
@@ -354,13 +555,18 @@ async function buildRenderer(canvas, options = {}) {
   scene.add(previewMesh);
 
   // 敌人：同样按类型分网格
-  const enemyGeo = new THREE.BoxGeometry(CELL_SIZE * 0.62, CELL_SIZE * 0.62, 0.62);
-  enemyGeo.translate(0, 0, 0.31);
   const enemyMeshes = new Map();
   for (const [type, color] of Object.entries(ENEMY_COLORS)) {
+    const visual = ENEMY_VISUALS[type] || ENEMY_VISUALS.drifter;
     const mesh = new THREE.InstancedMesh(
-      enemyGeo,
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.45, metalness: 0.1, emissive: new THREE.Color(color), emissiveIntensity: 0.12 }),
+      makeEnemyGeometry(visual),
+      new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        roughness: 0.4,
+        metalness: 0.15,
+        emissive: new THREE.Color(color),
+        emissiveIntensity: visual.emissive,
+      }),
       MAX_ENEMIES,
     );
     mesh.castShadow = true;
@@ -386,6 +592,37 @@ async function buildRenderer(canvas, options = {}) {
     new THREE.MeshBasicMaterial({ color: SCENE_COLORS.crystal, transparent: true, opacity: 0.55 }),
   );
   scene.add(coreRing);
+  // 晶核光晕：贴地的加色光斑，把视线钉在晶核上（视觉重心 + 前景特效层）
+  const coreHalo = new THREE.Mesh(
+    new THREE.PlaneGeometry(11, 11),
+    new THREE.MeshBasicMaterial({
+      map: makeHaloTexture(),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  coreHalo.position.z = 0.02;
+  scene.add(coreHalo);
+  // 晶核光柱：全场唯一的竖向元素 —— 俯视机位下画面太平，
+  // 一根从晶核升起的光柱把视线钉在主体上（构图 + 光影）。
+  const PILLAR_HEIGHT = 7;
+  const pillar = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, PILLAR_HEIGHT),
+    new THREE.MeshBasicMaterial({
+      map: makePillarTexture(),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  // 平面默认躺在 XY 面（法线 +z）；绕 x 轴立 90° 让它沿 +z 站起来、法线朝相机
+  pillar.rotation.x = Math.PI / 2;
+  pillar.position.z = 1 + PILLAR_HEIGHT / 2;
+  scene.add(pillar);
 
   // 后期链（节点管线）：泛光 → 色散 → 暗角 → 颗粒
   // r187 起 PostProcessing 更名为 RenderPipeline（旧的仍可用，但会打警告）
@@ -513,6 +750,103 @@ async function buildRenderer(canvas, options = {}) {
     return mesh;
   });
 
+
+  // 射击光束与击杀爆点：逻辑层事件里带着「从哪打到哪 / 死在哪一格」，
+  // 这里只负责画出来 —— 表现层不做任何判定。
+  const BEAM_MAX = 28;
+  const BEAM_MS = 170;
+  const beamGeo = new THREE.BoxGeometry(0.16, 1, 0.16);
+  beamGeo.translate(0, 0.5, 0);
+  const beams = [];
+  for (let i = 0; i < BEAM_MAX; i += 1) {
+    const mesh = new THREE.Mesh(
+      beamGeo,
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(PALETTE.crystal),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    mesh.visible = false;
+    scene.add(mesh);
+    beams.push({ mesh, born: -1 });
+  }
+  const BURST_MAX = 16;
+  const BURST_MS = 420;
+  const bursts = [];
+  for (let i = 0; i < BURST_MAX; i += 1) {
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.92, 32),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(PALETTE.enemy),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    mesh.visible = false;
+    scene.add(mesh);
+    bursts.push({ mesh, born: -1 });
+  }
+  const UP = new THREE.Vector3(0, 1, 0);
+  const beamDir = new THREE.Vector3();
+  const beamFrom = new THREE.Vector3();
+  const beamTo = new THREE.Vector3();
+
+  /** 取一个空闲槽位；全满就覆盖最老的那一个。 */
+  function takeSlot(pool) {
+    const free = pool.find((item) => item.born < 0);
+    if (free) return free;
+    return pool.reduce((a, b) => (a.born < b.born ? a : b));
+  }
+
+  function spawnBeam(from, fromZ, to, toZ) {
+    beamFrom.set(from.x, from.y, fromZ);
+    beamTo.set(to.x, to.y, toZ);
+    beamDir.subVectors(beamTo, beamFrom);
+    const length = beamDir.length();
+    if (length < 0.001) return;
+    const slot = takeSlot(beams);
+    slot.mesh.position.copy(beamFrom);
+    slot.mesh.quaternion.setFromUnitVectors(UP, beamDir.normalize());
+    slot.mesh.scale.set(1, length, 1);
+    slot.mesh.visible = true;
+    slot.born = performance.now();
+  }
+
+  function spawnBurst(at) {
+    const slot = takeSlot(bursts);
+    slot.mesh.position.set(at.x, at.y, 0.4);
+    slot.mesh.visible = true;
+    slot.born = performance.now();
+  }
+
+  /**
+   * 消费逻辑层事件 → 画面特效。
+   *
+   * @feature F-028 —— 开火与击杀的视觉反馈：光束 + 爆点。
+   * 事件里只有「从哪打到哪」「死在哪一格」，画成什么样全由这里决定。
+   *
+   * @param {Array<object>} events drainEvents 的结果
+   */
+  function pushFx(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+    for (const event of events) {
+      if (event.type === 'towerShot' && Array.isArray(event.hits)) {
+        for (const hit of event.hits) {
+          spawnBeam(cellToWorld(hit.from.x, hit.from.y), 1.15, cellToWorld(hit.to.x, hit.to.y), 0.45);
+        }
+      } else if (event.type === 'fire') {
+        spawnBeam(state.coreWorld, 1.1, cellToWorld(event.x, event.y), 0.45);
+      } else if (event.type === 'kill') {
+        spawnBurst(cellToWorld(event.x, event.y));
+      }
+    }
+  }
+
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
   const scale = new THREE.Vector3();
@@ -535,6 +869,9 @@ async function buildRenderer(canvas, options = {}) {
       /** 后期链当前参数 —— 用来证明「后期链随游戏状态变化」（美术基线 S4）。 */
       aberration: 0.0016,
       vignette: 0.55,
+      /** 当前还亮着的光束 / 爆点数量（测试与截图脚本用）。 */
+      beams: 0,
+      bursts: 0,
     },
   };
 
@@ -616,6 +953,8 @@ async function buildRenderer(canvas, options = {}) {
     state.coreWorld = coreWorld;
     coreMesh.position.set(coreWorld.x, coreWorld.y, 1.1);
     coreRing.position.set(coreWorld.x, coreWorld.y, 0.06);
+    coreHalo.position.set(coreWorld.x, coreWorld.y, 0.02);
+    pillar.position.set(coreWorld.x, coreWorld.y, 1 + PILLAR_HEIGHT / 2);
     const hpRatio = Math.max(0, data.core.hp / Math.max(1, data.core.maxHp));
     coreMesh.material.emissiveIntensity = 0.6 + hpRatio * 1.6;
     coreRing.material.opacity = 0.2 + hpRatio * 0.5;
@@ -638,6 +977,10 @@ async function buildRenderer(canvas, options = {}) {
     coreMesh.rotation.z = t * 0.6;
     coreMesh.scale.setScalar(pulse);
     coreRing.rotation.z = -t * 0.9;
+    // 光晕缓慢呼吸：静态画面里也能看出「晶核是活的」
+    coreHalo.material.opacity = 0.44 + 0.12 * Math.sin(t * 1.7);
+    pillar.material.opacity = 0.42 + 0.14 * Math.sin(t * 1.7 + 0.6);
+    coreHalo.scale.setScalar(1 + 0.05 * Math.sin(t * 1.7));
 
     const resonance = state.data && state.data.resonance ? state.data.resonance : null;
     const active = !!(resonance && resonance.active);
@@ -660,6 +1003,10 @@ async function buildRenderer(canvas, options = {}) {
       aberration.value = 0.006 + 0.004 * Math.sin(progress * Math.PI);
       vignetteFloor.value = 0.3;
       coreMesh.material.emissiveIntensity = 2.6;
+      coreHalo.material.opacity = 0.9;
+      coreHalo.scale.setScalar(1.3 + progress * 0.6);
+      pillar.material.opacity = 0.95;
+      pillar.scale.set(1.6 + progress, 1, 1);
       coreMesh.scale.setScalar(pulse * (1 + 0.35 * Math.sin(progress * Math.PI)));
       for (const [key, mesh] of voxelMeshes) {
         mesh.material.emissiveIntensity = (VOXEL_EMISSIVE.get(key) || 0) + 0.9 * (1 - progress);
@@ -676,6 +1023,36 @@ async function buildRenderer(canvas, options = {}) {
     // 放在分支之后读：读的是**这一帧真正生效**的后期参数（先读后改会读到上一帧的旧值）
     state.fx.aberration = aberration.value;
     state.fx.vignette = vignetteFloor.value;
+
+    // 光束与爆点按真实时间老化（与逻辑时间解耦：暂停时它们照样会熄灭）
+    const now = performance.now();
+    let liveBeams = 0;
+    for (const slot of beams) {
+      if (slot.born < 0) continue;
+      const age = (now - slot.born) / BEAM_MS;
+      if (age >= 1) {
+        slot.mesh.visible = false;
+        slot.born = -1;
+      } else {
+        slot.mesh.material.opacity = 0.95 * (1 - age);
+        liveBeams += 1;
+      }
+    }
+    let liveBursts = 0;
+    for (const slot of bursts) {
+      if (slot.born < 0) continue;
+      const age = (now - slot.born) / BURST_MS;
+      if (age >= 1) {
+        slot.mesh.visible = false;
+        slot.born = -1;
+      } else {
+        slot.mesh.scale.setScalar(0.5 + age * 1.5);
+        slot.mesh.material.opacity = 0.9 * (1 - age);
+        liveBursts += 1;
+      }
+    }
+    state.fx.beams = liveBeams;
+    state.fx.bursts = liveBursts;
     postProcessing.render();
   }
 
@@ -707,6 +1084,7 @@ async function buildRenderer(canvas, options = {}) {
     },
     update,
     render,
+    pushFx,
     resize,
     pickCell,
     pickWorld,

@@ -869,6 +869,9 @@ function nearestEnemy(state, x, y, range) {
  */
 export function updateTowers(state, dt) {
   let shots = 0;
+  // 每次开火记一条「从哪格打到哪格」：表现层拿它画光束。
+  // 这里只**记录已经发生的事**，不新增任何判定。
+  const hits = [];
   const range = state.stats.turretRange;
   for (const voxel of state.voxels.values()) {
     if (voxel.type !== 'turret') continue;
@@ -883,9 +886,10 @@ export function updateTowers(state, dt) {
     voxel.cooldown = TURRET_COOLDOWN;
     state.stats.shotsFired += 1;
     shots += 1;
+    hits.push({ from: { x: voxel.x, y: voxel.y }, to: { x: target.x, y: target.y } });
     if (target.hp <= 0) killEnemy(state, target);
   }
-  if (shots > 0) emit(state, 'towerShot', { shots });
+  if (shots > 0) emit(state, 'towerShot', { shots, hits });
   return shots;
 }
 

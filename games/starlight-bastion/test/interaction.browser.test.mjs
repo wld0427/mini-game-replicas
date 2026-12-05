@@ -338,3 +338,46 @@ test('F-025 Esc 关掉简报遮罩', async () => {
 test('交互 全程无 JS 报错', () => {
   assert.deepEqual(page.__errors, []);
 });
+
+/** @covers F-028 */
+test('F-028 炮击与击杀在画面上有反馈：光束与爆点', async () => {
+  // 用逻辑层造一个「刚开过火」的局面并冻结（与截图脚本同一套确定性推进）
+  const peak = await page.evaluate(() => new Promise((resolve) => {
+    const b = window.__bastion;
+    const L = b.logic;
+    const state = L.createGame({ seed: 20261203 });
+    for (const [x, y, pref] of [[15, 16, 'light'], [17, 16, 'vein']]) L.plantSeed(state, x, y, pref);
+    for (let i = 0; i < 8; i += 1) {
+      state.core.energy = state.energy.budget;
+      L.stepGrowth(state);
+    }
+    L.startBattle(state);
+    for (let i = 0; i < 405; i += 1) {
+      if (state.combat.phase === 'wave-clear' && state.upgrades.offered.length > 0) {
+        L.applyUpgrade(state, state.upgrades.offered[0]);
+      }
+      L.drainEvents(state);
+      L.advance(state, 0.1);
+    }
+    const shots = state.events.filter((e) => e.type === 'towerShot').length;
+    const kills = state.events.filter((e) => e.type === 'kill').length;
+    b.freeze(state);
+    // 光束只活 170ms：连着几帧取最大值，别被帧率抖动骗过去
+    let beams = 0;
+    let bursts = 0;
+    let n = 0;
+    const tick = () => {
+      const fx = window.__bastion.stats.fx;
+      beams = Math.max(beams, fx.beams);
+      bursts = Math.max(bursts, fx.bursts);
+      n += 1;
+      if (n >= 4) resolve({ shots, kills, beams, bursts });
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+  assert.ok(peak.shots > 0, '局面里应当有炮击事件');
+  assert.ok(peak.kills > 0, '局面里应当有击杀事件');
+  assert.ok(peak.beams > 0, `炮击后画面上应当有光束，实际 ${peak.beams}`);
+  assert.ok(peak.bursts > 0, `击杀后画面上应当有爆点，实际 ${peak.bursts}`);
+});

@@ -12,30 +12,71 @@
  * docs/art-direction.md（阶段 4）会把同一套 hex 抄成美术方向书，两边以那份为准。
  */
 
-/** 体素类型 → 颜色（十六进制字符串）。 */
-export const VOXEL_COLORS = {
-  nucleus: '#ffd166',
-  branch: '#e8a33d',
-  turret: '#7fe3ff',
-  turretDark: '#2b4a63',
+/**
+ * 受控色板（美术表现力基线 S1：≤8 主色 + ≤2 强调色）。
+ *
+ * 这是代码里**唯一**允许出现十六进制颜色的地方；`docs/art-direction.md` 抄的是同一套 hex，
+ * 第 9 道闸门（scripts/art-review.mjs）按那份文档逐个核对。
+ */
+export const PALETTE = {
+  ink: '#070b16',
+  base1: '#101a30',
+  base2: '#1b2b4d',
+  base3: '#2d4a7c',
   vein: '#46506b',
-  debris: '#39415c',
+  nebula: '#6b3fa0',
+  starlight: '#dbe6ff',
+  enemy: '#ff6b6b',
+  crystal: '#7fe3ff',
+  branch: '#ffd166',
 };
 
-/** 敌人类型 → 颜色。 */
+/**
+ * 体素类型 → 颜色。
+ *
+ * 生长核与枝干共用枝干金：它们本来就是同一株「星辉」，靠高度（0.95 / 0.55）
+ * 与自发光强度（0.22 / 0.08）区分，而不是靠色相。
+ */
+export const VOXEL_COLORS = {
+  nucleus: PALETTE.branch,
+  branch: PALETTE.branch,
+  turret: PALETTE.crystal,
+  turretDark: PALETTE.base2,
+  vein: PALETTE.vein,
+  debris: PALETTE.base3,
+};
+
+/**
+ * 敌人类型 → 颜色（三类共用敌色）。
+ *
+ * 色板只有 10 个颜色，三类敌人不可能各占一个色相。区分改由**形状语言**承担
+ * （见 ENEMY_VISUALS）：方块 / 尖刺 / 厚板，一眼能分出「快、慢、硬」。
+ */
 export const ENEMY_COLORS = {
-  drifter: '#ff6b6b',
-  wisp: '#ffb36b',
-  brute: '#c46bff',
+  drifter: PALETTE.enemy,
+  wisp: PALETTE.enemy,
+  brute: PALETTE.enemy,
+};
+
+/**
+ * 敌人类型 → 纯视觉参数（形状 / 尺寸 / 自发光）。
+ *
+ * 与 voxelHeight 同性质：只回答「画成什么样」，不参与任何判定。
+ */
+export const ENEMY_VISUALS = {
+  drifter: { shape: 'box', size: 0.62, tall: 0.62, emissive: 0.22 },
+  wisp: { shape: 'spike', size: 0.5, tall: 1.25, emissive: 0.95 },
+  brute: { shape: 'slab', size: 0.94, tall: 0.46, emissive: 0.04 },
 };
 
 /** 场景底色（星云背景的基色）。 */
 export const SCENE_COLORS = {
-  base: '#070b16',
-  nebula: '#6b3fa0',
-  ground: '#101a30',
-  crystal: '#7fe3ff',
-  accent: '#ffd166',
+  base: PALETTE.ink,
+  nebula: PALETTE.nebula,
+  ground: PALETTE.base1,
+  crystal: PALETTE.crystal,
+  accent: PALETTE.branch,
+  starlight: PALETTE.starlight,
 };
 
 /** 网格尺寸（与逻辑层一致）。 */
@@ -77,12 +118,15 @@ export function voxelHeight(type) {
  * 逻辑层状态 → 渲染数据。
  *
  * @param {object} state 逻辑层状态（src/logic.js 的 state）
+ * @param {{preview?: Array<{x: number, y: number}>}} [options]
+ *   preview —— 布防阶段的生长预览格（由调用方用 previewGrowth 算好传进来，
+ *   适配层不自己去问逻辑层，也不往逻辑状态里写东西）
  * @returns {{
  *   voxels: Array<object>, enemies: Array<object>, core: object,
  *   preview: Array<object>, resonance: object, grid: object, stats: object
  * }}
  */
-export function buildRenderData(state) {
+export function buildRenderData(state, options = {}) {
   const voxels = [];
   for (const voxel of state.voxels.values()) {
     const powered = state.energy.connected.has(voxel.y * GRID_SIZE + voxel.x);
@@ -122,7 +166,7 @@ export function buildRenderData(state) {
   };
 
   const preview = state.combat.phase === 'briefing'
-    ? state.previewCells || []
+    ? (options.preview || [])
     : [];
 
   return {

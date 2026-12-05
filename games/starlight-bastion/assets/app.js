@@ -472,6 +472,20 @@ function applyStrings() {
   updateMuteLabel();
 }
 
+/**
+ * 布防阶段的生长预览（F-005 的画面那一半）。
+ *
+ * 逻辑层 `previewGrowth` 负责预演（不改状态），这里只把结果交给适配层画成半透明体素。
+ * 之前这段是空的：适配层读的 `state.previewCells` 从来没人写，
+ * 于是「玩家能看到下一步会长成什么样」这条卖点只存在于单测里，画面上从来没有过。
+ *
+ * @returns {Array<{x: number, y: number}>}
+ */
+function previewCells() {
+  if (!state || state.combat.phase !== 'briefing') return [];
+  return L.previewGrowth(state).cells;
+}
+
 /* ── 主循环（定步长喂逻辑层） ──────────────────────── */
 
 function frame(now) {
@@ -484,8 +498,13 @@ function frame(now) {
     if (state && !frozen && !paused) L.advance(state, STEP);
   }
 
-  // 逻辑层判完的离散事件 → 程序化音频。表现层只播放，不判定。
-  if (state) audio.playAll(L.drainEvents(state));
+  // 逻辑层判完的离散事件 → 程序化音频 + 画面特效。表现层只播放，不判定。
+  // 队列只取一次：音频和特效看到的是同一批事件。
+  if (state) {
+    const events = L.drainEvents(state);
+    audio.playAll(events);
+    if (view && !renderPaused) view.pushFx(events);
+  }
 
   if (toastTimer > 0) {
     toastTimer -= delta;
@@ -503,7 +522,7 @@ function frame(now) {
       // WebGPU 设备中途被丢掉 → 重建到 WebGL2，画面不能停在这里
       rebuildWebGL();
     } else {
-      view.update(buildRenderData(state));
+      view.update(buildRenderData(state, { preview: previewCells() }));
       view.render(state.time);
     }
   }

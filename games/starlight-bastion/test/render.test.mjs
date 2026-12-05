@@ -180,3 +180,18 @@ test('依赖守卫：规则层里不出现渲染调用与浏览器 API', async (
     assert.equal(text.includes(banned), false, `src/logic.js 不得出现 ${banned}`);
   }
 });
+
+/** @covers F-005 */
+test('F-005 布防阶段把预览格交给渲染层，开战后不再预告', () => {
+  // 真实的布防局面：种了核、还没开战（能量没被生长轮烧掉，所以有下一轮可预告）
+  const state = L.createGame({ seed: 4242 });
+  L.plantSeed(state, 15, 16, 'enemy');
+  L.plantSeed(state, 17, 16, 'light');
+  const preview = L.previewGrowth(state).cells;
+  assert.ok(preview.length > 0, '布防阶段应当有下一轮的预览格');
+  const briefing = buildRenderData(state, { preview });
+  assert.deepEqual(briefing.preview, preview, '渲染数据里的预览格必须与 previewGrowth 完全一致');
+  state.combat.phase = 'combat';
+  const combat = buildRenderData(state, { preview });
+  assert.equal(combat.preview.length, 0, '开战后不再预告');
+});
