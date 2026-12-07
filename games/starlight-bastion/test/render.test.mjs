@@ -195,3 +195,51 @@ test('F-005 布防阶段把预览格交给渲染层，开战后不再预告', ()
   const combat = buildRenderData(state, { preview });
   assert.equal(combat.preview.length, 0, '开战后不再预告');
 });
+
+/** @covers F-030 */
+test('F-030 规则指向的东西都交给渲染层：地形 / 敌人入口 / 枝干末端', () => {
+  const state = buildFortress();
+  const data = buildRenderData(state);
+
+  // 地形：「向高台」指向的起伏必须真的存在，而且每格一个值
+  assert.equal(data.terrain.length, GRID_SIZE * GRID_SIZE, '地形必须每格一个值');
+  for (const v of data.terrain) {
+    assert.ok(v >= 0 && v <= 1, `地形高度必须归一化到 0..1，实际 ${v}`);
+  }
+  assert.ok(data.terrain.some((v) => v > 0), '地形不能是一片平地 —— 那「向高台」就指向了不存在的东西');
+
+  // 敌人入口：与逻辑层同一份（单一真相，画面标记与 spawnPoint 读同一个字段）
+  assert.deepEqual(data.entrance, {
+    x: state.entrance.x, y: state.entrance.y, spread: state.entrance.spread,
+  });
+
+  // 枝干末端：玩法说明叫玩家「点枝干末端」，末端就必须画得出来
+  const tips = state.branches.filter((b) => b.isTip).map((b) => ({ x: b.to.x, y: b.to.y }));
+  assert.ok(tips.length > 0, '长过两轮的堡垒必须有末端');
+  assert.deepEqual(data.tips.map((t) => ({ x: t.x, y: t.y })), tips);
+});
+
+/** @covers F-029 */
+test('F-029 规则说明层：三语键集一致，图例 6 项与共振门槛都在', async () => {
+  const { STRINGS } = await import('../assets/i18n.js');
+  const langs = Object.keys(STRINGS).sort();
+  assert.deepEqual(langs, ['en', 'ja', 'zh']);
+  const base = Object.keys(STRINGS.zh).sort();
+  for (const lang of langs) {
+    assert.deepEqual(Object.keys(STRINGS[lang]).sort(), base, `${lang} 的键集必须与 zh 完全一致`);
+  }
+
+  // 图例：5 种体素 + 通电/断电，一共 6 项，每项都要有名字和说明
+  for (const key of ['core', 'nucleus', 'branch', 'turret', 'dark', 'vein']) {
+    assert.ok(STRINGS.zh[`legend_${key}`], `缺图例名 legend_${key}`);
+    assert.ok(STRINGS.zh[`legend_${key}_desc`], `缺图例说明 legend_${key}_desc`);
+  }
+  // 共振门槛与开战守卫的文案
+  assert.ok(STRINGS.zh.stat_resonance, '缺共振能量标签');
+  assert.ok(STRINGS.zh.start_need_seed, '缺「先种一枚核」提示');
+
+  // 界面上真的挂了这些节点（只有文案没有 DOM 等于没做）
+  const html = await readFile(path.join(gameDir, 'index.html'), 'utf8');
+  assert.equal((html.match(/<li><i class="sw /g) || []).length, 6, '图例必须正好 6 项');
+  assert.ok(html.includes('id="stat-resonance"'), '状态栏必须有共振能量');
+});

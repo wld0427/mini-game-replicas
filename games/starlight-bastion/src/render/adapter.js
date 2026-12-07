@@ -118,9 +118,10 @@ export function voxelHeight(type) {
  * 逻辑层状态 → 渲染数据。
  *
  * @param {object} state 逻辑层状态（src/logic.js 的 state）
- * @param {{preview?: Array<{x: number, y: number}>}} [options]
+ * @param {{preview?: Array<{x: number, y: number}>, cycles?: number}} [options]
  *   preview —— 布防阶段的生长预览格（由调用方用 previewGrowth 算好传进来，
  *   适配层不自己去问逻辑层，也不往逻辑状态里写东西）
+ *   cycles —— 当前环数（由调用方用 detectCycles 算好传进来，同上）
  * @returns {{
  *   voxels: Array<object>, enemies: Array<object>, core: object,
  *   preview: Array<object>, resonance: object, grid: object, stats: object
@@ -169,15 +170,39 @@ export function buildRenderData(state, options = {}) {
     ? (options.preview || [])
     : [];
 
+  /**
+   * @feature F-030 —— 规则指向物上屏：把「向高台 / 向敌 / 点枝干末端」指向的东西
+   * 交给渲染层。这里只做转换与归一化，不做任何判定。
+   */
+  // 地形高度（0..1）。逻辑层早就算好了起伏（buildTerrain），但渲染层从来没读过它 ——
+  // 于是「向高台」这条偏好指向的东西在画面上根本不存在，玩家无从预测生长方向。
+  // 这里只做归一化，不做任何判定。
+  const terrain = Array.from(state.elevation, (v) => Math.max(0, Math.min(1, v / 100)));
+
+  // 敌人入口：与逻辑层 spawnPoint 读的是同一个字段（单一真相）。
+  const entrance = { x: state.entrance.x, y: state.entrance.y, spread: state.entrance.spread };
+
+  // 可点击的枝干末端：玩法说明叫玩家「点枝干末端」，末端就必须看得见。
+  const tips = state.branches
+    .filter((branch) => branch.isTip)
+    .map((branch) => ({ x: branch.to.x, y: branch.to.y, dir: branch.dir }));
+
   return {
     grid: { w: GRID_SIZE, h: GRID_SIZE, cell: CELL_SIZE },
     voxels,
     enemies,
     core,
     preview,
+    terrain,
+    entrance,
+    tips,
     resonance: {
       active: state.combat.subPhase === 'resonance',
       timer: state.combat.resonanceTimer,
+      // 共振进度：玩家必须看得见自己离共振还差多少（门槛按体素数算）。
+      bound: state.energy.bound,
+      threshold: state.stats.resonanceThreshold,
+      cycles: Number.isFinite(options.cycles) ? options.cycles : state.stats.maxCycles,
     },
     stats: {
       wave: state.waves.index,

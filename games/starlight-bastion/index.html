@@ -49,19 +49,44 @@
       <span data-i18n="stat_energy">能量</span><b id="stat-energy">0/4</b>
       <span data-i18n="stat_ammo">蓄能</span><b id="stat-ammo">0</b>
       <span data-i18n="stat_cycles">共振环</span><b id="stat-cycles">0</b>
+      <span data-i18n="stat_resonance">共振能量</span><b id="stat-resonance">0/10</b>
       <span data-i18n="stat_kills">击杀</span><b id="stat-kills">0</b>
     </div>
 
+    <p class="section-title" data-i18n="legend_title">图例</p>
+    <ul class="legend">
+      <li><i class="sw sw-core"></i><b data-i18n="legend_core">晶核</b><small data-i18n="legend_core_desc">要守住的那颗，被打光就输</small></li>
+      <li><i class="sw sw-nucleus"></i><b data-i18n="legend_nucleus">生长核</b><small data-i18n="legend_nucleus_desc">你种的，枝干从它长出来</small></li>
+      <li><i class="sw sw-branch"></i><b data-i18n="legend_branch">枝干</b><small data-i18n="legend_branch_desc">每 0.4 秒自己长一格</small></li>
+      <li><i class="sw sw-turret"></i><b data-i18n="legend_turret">炮体</b><small data-i18n="legend_turret_desc">通电就自动开火</small></li>
+      <li><i class="sw sw-dark"></i><b data-i18n="legend_dark">断电炮体</b><small data-i18n="legend_dark_desc">没连上晶核，不会开火</small></li>
+      <li><i class="sw sw-vein"></i><b data-i18n="legend_vein">矿脉</b><small data-i18n="legend_vein_desc">石头，长不进去</small></li>
+    </ul>
+
     <p class="section-title" data-i18n="pref_hint">生长偏好</p>
     <div class="prefs" id="prefs">
-      <button class="pref-btn is-active" data-pref="light" data-i18n="pref_light">向光</button>
-      <button class="pref-btn" data-pref="enemy" data-i18n="pref_enemy">向敌</button>
-      <button class="pref-btn" data-pref="vein" data-i18n="pref_vein">向矿脉</button>
-      <button class="pref-btn" data-pref="high" data-i18n="pref_high">向高台</button>
+      <button class="pref-btn is-active" data-pref="light">
+        <span data-i18n="pref_light">向光</span>
+        <small data-i18n="pref_light_desc">朝光带长（画面下缘的白条）</small>
+      </button>
+      <button class="pref-btn" data-pref="enemy">
+        <span data-i18n="pref_enemy">向敌</span>
+        <small data-i18n="pref_enemy_desc">朝敌人入口长（画面左缘的红条）</small>
+      </button>
+      <button class="pref-btn" data-pref="vein">
+        <span data-i18n="pref_vein">向矿脉</span>
+        <small data-i18n="pref_vein_desc">朝最近的矿脉长（灰蓝色石头）</small>
+      </button>
+      <button class="pref-btn" data-pref="high">
+        <span data-i18n="pref_high">向高台</span>
+        <small data-i18n="pref_high_desc">朝地势高处长（地面亮处）</small>
+      </button>
     </div>
 
-    <p class="section-title" data-i18n="upgrade_title">选一项强化</p>
-    <div class="upgrades" id="upgrades"></div>
+    <div class="upgrade-block" id="upgrade-block" hidden>
+      <p class="section-title" data-i18n="upgrade_title">选一项强化</p>
+      <div class="upgrades" id="upgrades"></div>
+    </div>
 
     <button id="start-btn" data-i18n="start">开战</button>
 

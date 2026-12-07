@@ -12,6 +12,7 @@
  *   ⑤ 画布是不是真的画了东西（不是一片纯色）
  *   ⑥ 移动端有没有横向溢出
  *   ⑦ 结算面板的三项数值是不是与逻辑状态一致
+ *   ⑧ 没种核时「开战」是不是被守卫住（玩家反馈「没法玩」的头号原因）
  *
  * 用法：node docs/audit/starlight-bastion.postgate.audit.browser.mjs
  */
@@ -182,6 +183,28 @@ console.log('\n=== D. 波次结束的三选一卡片会出现、点了会生效 
   });
   cards === 0 ? ok('简报阶段没有升级卡片（符合预期）') : bad(`简报阶段就出现了 ${cards} 张升级卡`);
 
+  // 开战守卫：0 枚核时按钮必须不可点 —— 否则新玩家对着空棋盘开战，输了不知道为什么。
+  const guard = await page.evaluate(() => ({
+    seeds: window.__bastion.state.seeds.length,
+    disabled: document.getElementById('start-btn').disabled,
+  }));
+  guard.seeds === 0 && guard.disabled
+    ? ok('0 枚核时「开战」不可点（开战守卫生效）')
+    : bad(`开战守卫没生效：seeds=${guard.seeds} disabled=${guard.disabled}`);
+
+  // 先种一枚核 —— 现在必须种了核才能开战，这正是本轮要的行为
+  const boxD = await page.evaluate(() => {
+    const r = document.getElementById('field').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
+  await page.mouse.click(
+    boxD.left + 15.5 * (boxD.width / 32),
+    boxD.top + 16.5 * (boxD.height / 32),
+  );
+  await page.waitForFunction(() => window.__bastion.state.seeds.length === 1, null, { timeout: 30000 });
+  const enabled = await page.evaluate(() => !document.getElementById('start-btn').disabled);
+  enabled ? ok('种了一枚核之后「开战」可点') : bad('种了核「开战」还是不可点');
+
   // 开战 → 撑到波次结束
   await page.click('#start-btn');
   await page.waitForTimeout(400);
@@ -233,6 +256,16 @@ console.log('\n=== F. 结算面板的三项数值与逻辑状态一致 ===');
 console.log('\n=== G. 错误日志 ===');
 {
   const page = await newPage();
+  // 先种一枚核：开战守卫现在要求至少一枚核（这正是本轮要的行为）
+  const boxG = await page.evaluate(() => {
+    const r = document.getElementById('field').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
+  await page.mouse.click(
+    boxG.left + 15.5 * (boxG.width / 32),
+    boxG.top + 16.5 * (boxG.height / 32),
+  );
+  await page.waitForFunction(() => window.__bastion.state.seeds.length === 1, null, { timeout: 30000 });
   await page.click('#start-btn');
   await page.waitForTimeout(800);
   const errs = page.__errs;

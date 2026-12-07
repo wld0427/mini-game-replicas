@@ -39,6 +39,40 @@ const MAX_VOXELS = GRID_SIZE * GRID_SIZE;
 /** 敌人最多同时多少个。 */
 const MAX_ENEMIES = 64;
 
+/** 把色板里的 hex 拆成 sRGB 字节（贴图要的是字节，不是 three.js 的线性值）。 */
+function paletteBytes(hex) {
+  const h = hex.replace('#', '');
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ];
+}
+
+/**
+ * 地形高度贴图：一格一个像素，高处亮、低处暗。
+ *
+ * 逻辑层早就算好了起伏（buildTerrain），但渲染层从来没读过它 —— 于是「向高台」这条偏好
+ * 指向的东西在画面上根本不存在，玩家只能从三个字猜。这里把高度画成透明度：
+ * 颜色固定取色板 base3，只有 alpha 随高度变，不引入新色相。
+ */
+function makeTerrainTexture() {
+  const size = GRID_SIZE;
+  const data = new Uint8Array(size * size * 4);
+  const [r, g, b] = paletteBytes(PALETTE.base3);
+  for (let i = 0; i < size * size; i += 1) {
+    data[i * 4] = r;
+    data[i * 4 + 1] = g;
+    data[i * 4 + 2] = b;
+    data[i * 4 + 3] = 0;
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /** 固定种子的伪随机（背景星点用，不参与任何判定）。 */
 function makeRandom(seed) {
   let state = seed >>> 0;
@@ -490,6 +524,66 @@ async function buildRenderer(canvas, options = {}) {
   framePlane.position.z = -0.48;
   scene.add(framePlane);
 
+  /**
+   * @feature F-030 —— 规则指向物上屏：地形高度层 / 光带 / 敌人入口 / 枝干末端。
+   * 这四样东西以前在画面上都不存在，玩家只能从偏好名字里猜它们朝哪儿。
+   */
+  // 地形高度层：把「向高台」指向的东西画出来（逻辑层算好的起伏，渲染层此前从没读过）。
+  const terrainPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(GRID_SIZE * CELL_SIZE, GRID_SIZE * CELL_SIZE),
+    new THREE.MeshBasicMaterial({ map: makeTerrainTexture(), transparent: true, depthWrite: false }),
+  );
+  terrainPlane.position.z = -0.52;
+  scene.add(terrainPlane);
+  let terrainSum = -1;
+
+  // 「向光」指向的东西：沿 y=0 那条边（画面下缘）的光带。
+  // 逻辑层 prefScore('light') 偏好更小的 y —— 也就是朝这条光带长。
+  // 之前画面上没有任何光源，玩家只能从「向光」两个字猜。
+  const lightBand = new THREE.Mesh(
+    new THREE.PlaneGeometry(GRID_SIZE * CELL_SIZE, 0.55),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(PALETTE.starlight),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  lightBand.position.set(0, -(GRID_SIZE * CELL_SIZE) / 2 - 0.1, -0.4);
+  scene.add(lightBand);
+
+  // 敌人入口：位置由逻辑层的 state.entrance 决定（与 spawnPoint 读同一份，单一真相）。
+  // 「向敌」这条偏好指向的就是这里 —— 之前入口没有任何标记。
+  const entranceMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.55, 1),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(PALETTE.enemy),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  entranceMesh.position.z = -0.4;
+  scene.add(entranceMesh);
+
+  // 枝干末端标记：玩法说明叫玩家「点枝干末端」，末端就必须看得见。
+  // 用**圆形**环 —— 悬停 / 光标 / 焦点都是方形菱形框，形状不同才不会被当成同一类东西。
+  const tipMesh = new THREE.InstancedMesh(
+    new THREE.RingGeometry(0.30, 0.40, 32),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(PALETTE.starlight),
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+    MAX_VOXELS,
+  );
+  tipMesh.count = 0;
+  scene.add(tipMesh);
+
   // 远处淡出：给画面一点纵深
   scene.fog = new THREE.Fog(SCENE_COLORS.base, 30, 90);
   scene.add(makeStars(seed));
@@ -858,6 +952,11 @@ async function buildRenderer(canvas, options = {}) {
     enemyCount: 0,
     fingerprint: '',
     data: null,
+    /** 每格体素的顶面高度（空地 = 0）。标记环必须画在顶面之上，否则被体素自己挡住。 */
+    heights: new Map(),
+    /** 末端标记环：画了几只；离体素顶面最近的那只还差多少（必须 > 0，否则被体素挡住）。 */
+    tipCount: 0,
+    tipMinClearance: 0,
     deviceLost: false,
     coreWorld: { x: 0, y: 0, z: 0 },
     /** 演出状态（只读给测试与自查脚本用）。 */
@@ -882,9 +981,31 @@ async function buildRenderer(canvas, options = {}) {
     });
   }
 
+  /**
+   * 这一格上面的东西有多高（空地 = 0）。
+   *
+   * 标记环（悬停 / 键盘光标 / 焦点 / 枝干末端）以前都写死贴在地面 z≈0.06~0.62，
+   * 而体素是 0.35~1.15 高的盒子 —— 只要指着已占用的格子，环就被体素顶面挡死，
+   * 玩家指着末端什么反馈都看不到。改成一律浮在顶面之上。
+   */
+  function topOf(cell) {
+    return state.heights.get(cell.x + ',' + cell.y) || 0;
+  }
+
   /** 把渲染数据刷进 GPU 实例（按类型分组，每个类型一个实例网格）。 */
   function update(data) {
     state.data = data;
+    state.heights.clear();
+    for (const voxel of data.voxels) {
+      const key = voxel.x + ',' + voxel.y;
+      const prev = state.heights.get(key);
+      if (prev === undefined || voxel.height > prev) state.heights.set(key, voxel.height);
+    }
+    // 晶核本体是独立网格，浮在 z=1.1 —— 指到晶核那一格时环也得比它高
+    if (data.core) {
+      const coreKey = data.core.x + ',' + data.core.y;
+      state.heights.set(coreKey, Math.max(state.heights.get(coreKey) || 0, 1.1));
+    }
     const buckets = new Map();
     for (const voxel of data.voxels) {
       if (!buckets.has(voxel.type)) buckets.set(voxel.type, []);
@@ -949,6 +1070,48 @@ async function buildRenderer(canvas, options = {}) {
     previewMesh.count = p;
     previewMesh.instanceMatrix.needsUpdate = true;
 
+    // 地形高度：只在真的变了才重传贴图（每帧重传是白烧带宽）。
+    if (Array.isArray(data.terrain)) {
+      let sum = 0;
+      for (let i = 0; i < data.terrain.length; i += 1) sum += data.terrain[i];
+      if (sum !== terrainSum) {
+        terrainSum = sum;
+        const tex = terrainPlane.material.map;
+        const bytes = tex.image.data;
+        for (let i = 0; i < data.terrain.length; i += 1) {
+          bytes[i * 4 + 3] = Math.round((0.05 + data.terrain[i] * 0.45) * 255);
+        }
+        tex.needsUpdate = true;
+      }
+    }
+
+    // 敌人入口标记：位置与宽度都来自 state.entrance（单一真相）。
+    if (data.entrance) {
+      const ex = cellToWorld(data.entrance.x, data.entrance.y);
+      entranceMesh.position.set(ex.x - 0.6, ex.y, -0.4);
+      entranceMesh.scale.set(1, data.entrance.spread * 2 + 1, 1);
+    }
+
+    // 枝干末端标记（可点击的把手）。
+    let t = 0;
+    let clearance = Infinity;
+    for (const tip of data.tips || []) {
+      if (t >= MAX_VOXELS) break;
+      const world = cellToWorld(tip.x, tip.y);
+      const top = topOf(tip);
+      const ringZ = top + 0.06;
+      position.set(world.x, world.y, ringZ);
+      scale.set(1, 1, 1);
+      matrix.compose(position, quat, scale);
+      tipMesh.setMatrixAt(t, matrix);
+      clearance = Math.min(clearance, ringZ - top);
+      t += 1;
+    }
+    tipMesh.count = t;
+    tipMesh.instanceMatrix.needsUpdate = true;
+    state.tipCount = t;
+    state.tipMinClearance = t > 0 ? clearance : 0;
+
     const coreWorld = cellToWorld(data.core.x, data.core.y);
     state.coreWorld = coreWorld;
     coreMesh.position.set(coreWorld.x, coreWorld.y, 1.1);
@@ -981,6 +1144,9 @@ async function buildRenderer(canvas, options = {}) {
     coreHalo.material.opacity = 0.44 + 0.12 * Math.sin(t * 1.7);
     pillar.material.opacity = 0.42 + 0.14 * Math.sin(t * 1.7 + 0.6);
     coreHalo.scale.setScalar(1 + 0.05 * Math.sin(t * 1.7));
+    // 末端标记呼吸：告诉玩家「这里可以点」
+    tipMesh.material.opacity = 0.55 + 0.35 * Math.sin(t * 4);
+    entranceMesh.material.opacity = 0.38 + 0.22 * Math.sin(t * 2.4);
 
     const resonance = state.data && state.data.resonance ? state.data.resonance : null;
     const active = !!(resonance && resonance.active);
@@ -1080,6 +1246,8 @@ async function buildRenderer(canvas, options = {}) {
         fingerprint: state.fingerprint,
         deviceLost: state.deviceLost,
         fx: { ...state.fx },
+        /** 末端环与体素顶面的关系 —— minClearance 必须 > 0，否则环被体素自己挡住。 */
+        tipRings: { count: state.tipCount, minClearance: state.tipMinClearance },
       };
     },
     update,
@@ -1096,7 +1264,7 @@ async function buildRenderer(canvas, options = {}) {
         return;
       }
       const world = cellToWorld(cell.x, cell.y);
-      hoverMesh.position.set(world.x, world.y, 0.06);
+      hoverMesh.position.set(world.x, world.y, topOf(cell) + 0.06);
       hoverMesh.visible = true;
     },
     /** 键盘光标（传 null 取消）。 */
@@ -1107,7 +1275,7 @@ async function buildRenderer(canvas, options = {}) {
         return;
       }
       const world = cellToWorld(cell.x, cell.y);
-      cursorMesh.position.set(world.x, world.y, 0.1);
+      cursorMesh.position.set(world.x, world.y, topOf(cell) + 0.1);
       cursorMesh.visible = true;
       state.fx.cursor = true;
     },
@@ -1118,7 +1286,7 @@ async function buildRenderer(canvas, options = {}) {
         return;
       }
       const world = cellToWorld(focus.x, focus.y);
-      focusMesh.position.set(world.x, world.y, 0.08);
+      focusMesh.position.set(world.x, world.y, topOf(focus) + 0.08);
       focusMesh.scale.setScalar(0.7 + (1 - focus.ratio) * 0.6);
       focusMesh.material.opacity = 0.25 + focus.ratio * 0.65;
       focusMesh.visible = true;

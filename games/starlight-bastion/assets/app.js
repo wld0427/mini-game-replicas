@@ -43,9 +43,11 @@ const dom = {
   statEnergy: el('stat-energy'),
   statAmmo: el('stat-ammo'),
   statCycles: el('stat-cycles'),
+  statResonance: el('stat-resonance'),
   statKills: el('stat-kills'),
   prefs: el('prefs'),
   upgrades: el('upgrades'),
+  upgradeBlock: el('upgrade-block'),
   startBtn: el('start-btn'),
   overlay: el('overlay'),
   overlayTitle: el('overlay-title'),
@@ -95,6 +97,9 @@ function updateHud() {
   dom.statAmmo.textContent = state.core.ammo;
   dom.statCycles.textContent = state.stats.maxCycles;
   dom.statCycles.className = state.stats.maxCycles > 0 ? 'good' : '';
+  // 共振进度：门槛按体素数算，玩家必须看得见自己离共振还差多少。
+  dom.statResonance.textContent = state.energy.bound + '/' + state.stats.resonanceThreshold;
+  dom.statResonance.className = state.energy.bound >= state.stats.resonanceThreshold ? 'good' : '';
   dom.statKills.textContent = state.stats.kills;
 
   const phase = state.combat.phase;
@@ -107,6 +112,9 @@ function updateHud() {
   dom.hint.textContent = hint;
 
   dom.startBtn.hidden = phase !== 'briefing';
+  // 开战守卫：没种核就开战 = 场上什么都没有，敌人直接走过来把晶核拆了，
+  // 玩家连自己输在哪都不知道 —— 这是「没法玩」的头号原因。
+  dom.startBtn.disabled = phase === 'briefing' && state.seeds.length === 0;
   updateObjective();
   renderUpgrades();
   renderOverlay();
@@ -117,7 +125,9 @@ function updateObjective() {
   if (!state) return;
   const phase = state.combat.phase;
   if (phase === 'briefing') {
-    dom.objective.textContent = s.objective_briefing;
+    dom.objective.textContent = state.seeds.length === 0
+      ? s.objective_briefing
+      : s.objective_briefing_ready.replace('{n}', String(state.seeds.length));
   } else if (phase === 'combat' || phase === 'wave-intro') {
     dom.objective.textContent = s.objective_combat
       .replace('{n}', String(state.waves.index + 1))
@@ -133,6 +143,8 @@ function updateObjective() {
 
 function renderUpgrades() {
   const offered = state && state.combat.phase === 'wave-clear' ? state.upgrades.offered : [];
+  // 没有选项时整块藏掉：留一个空标题在那儿只会让人以为界面坏了。
+  dom.upgradeBlock.hidden = offered.length === 0;
   const signature = offered.join('|');
   // 没变就别重建：每帧重建按钮会把玩家正好点下去的那一下吞掉。
   if (signature === upgradeSignature) return;
@@ -427,8 +439,17 @@ dom.prefs.addEventListener('click', (event) => {
   updateHud();
 });
 
+/**
+ * @feature F-029 —— 规则可见性：没种核不许开战（按钮 disabled + 兜底提示）、
+ * 侧栏常驻图例、四条偏好各带「朝哪儿长」说明、共振门槛进度、阶段化目标文案。
+ */
 dom.startBtn.addEventListener('click', () => {
   if (!state) return;
+  // 按钮已 disabled，这里再挡一道：任何绕过 disabled 的路径都不该让空棋盘开战。
+  if (state.seeds.length === 0) {
+    toast(s.start_need_seed);
+    return;
+  }
   audio.unlock();
   L.startBattle(state);
   dom.startBtn.blur();
@@ -522,7 +543,7 @@ function frame(now) {
       // WebGPU 设备中途被丢掉 → 重建到 WebGL2，画面不能停在这里
       rebuildWebGL();
     } else {
-      view.update(buildRenderData(state, { preview: previewCells() }));
+      view.update(buildRenderData(state, { preview: previewCells(), cycles: L.detectCycles(state) }));
       view.render(state.time);
     }
   }

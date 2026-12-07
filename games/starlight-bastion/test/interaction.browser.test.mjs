@@ -381,3 +381,72 @@ test('F-028 炮击与击杀在画面上有反馈：光束与爆点', async () =>
   assert.ok(peak.beams > 0, `炮击后画面上应当有光束，实际 ${peak.beams}`);
   assert.ok(peak.bursts > 0, `击杀后画面上应当有爆点，实际 ${peak.bursts}`);
 });
+
+/** @covers F-029 */
+test('F-029 没种核不许开战；种一枚后按钮启用，图例与共振门槛都在', async () => {
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__bastion && window.__bastion.view, null, { timeout: 30000 });
+  await page.click('#briefing-start');
+
+  const before = await page.evaluate(() => ({
+    seeds: window.__bastion.state.seeds.length,
+    disabled: document.getElementById('start-btn').disabled,
+    legend: document.querySelectorAll('.legend li').length,
+    resonance: document.getElementById('stat-resonance').textContent.trim(),
+  }));
+  assert.equal(before.seeds, 0, '重载后应当是空棋盘');
+  assert.equal(before.disabled, true, '0 枚核时「开战」必须不可点 —— 否则玩家会对着空棋盘输掉');
+  assert.equal(before.legend, 6, '图例必须 6 项（5 种体素 + 通电/断电）');
+  assert.match(before.resonance, /^\d+\/\d+$/, `共振能量必须显示成「已绑定/门槛」，实际 ${before.resonance}`);
+
+  // 绕过 disabled 也白搭：任何路径都不该让空棋盘开战
+  const phase = await page.evaluate(() => {
+    const btn = document.getElementById('start-btn');
+    btn.disabled = false;
+    btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return window.__bastion.state.combat.phase;
+  });
+  assert.equal(phase, 'briefing', '空棋盘点开战不得进入战斗');
+
+  // 种一枚核 → 按钮启用
+  const point = await screenOf(15, 16);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => window.__bastion.state.seeds.length === 1, null, { timeout: 30000 });
+  const after = await page.evaluate(() => document.getElementById('start-btn').disabled);
+  assert.equal(after, false, '种了一枚核之后「开战」必须可点');
+});
+
+/** @covers F-030 */
+test('F-030 枝干末端标记浮在体素顶面之上（否则会被体素自己挡住）', async () => {
+  const expected = await page.evaluate(() => {
+    const b = window.__bastion;
+    const L = b.logic;
+    const state = L.createGame({ seed: 20261203 });
+    for (const [x, y, pref] of [[15, 16, 'light'], [17, 16, 'vein']]) L.plantSeed(state, x, y, pref);
+    for (let i = 0; i < 8; i += 1) {
+      state.core.energy = state.energy.budget;
+      L.stepGrowth(state);
+    }
+    L.drainEvents(state);
+    b.freeze(state);
+    b.pauseRender(false);
+    return { tips: state.branches.filter((br) => br.isTip).length };
+  });
+
+  // 必须等新局面真的画上屏再断言：软渲染下一帧要 1~3 秒，
+  // 只等一帧读到的是上一局（旧局面）的统计 —— 这个坑第一次就踩了。
+  await page.waitForFunction(
+    () => window.__bastion.stats.instanceCount > 20,
+    null,
+    { timeout: 60000 },
+  );
+
+  const rings = await page.evaluate(() => window.__bastion.stats.tipRings);
+  assert.ok(expected.tips > 0, '长过 8 轮的堡垒必须有末端');
+  assert.equal(rings.count, expected.tips, '每条末端枝干都要有一只标记环');
+  assert.ok(
+    rings.minClearance > 0,
+    `末端环必须浮在体素顶面之上，实际间隙 ${rings.minClearance}`,
+  );
+  assert.deepEqual(page.__errors, [], '全程无 JS 报错');
+});

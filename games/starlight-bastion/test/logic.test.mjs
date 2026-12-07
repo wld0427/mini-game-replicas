@@ -1104,3 +1104,24 @@ test('F-028 炮击事件带命中明细：起点是炮体、终点是敌人、�
     assert.ok(dist <= s.stats.turretRange, `射程外不该开火：${dist} > ${s.stats.turretRange}`);
   }
 });
+
+/** @covers F-030 */
+test('F-030 敌人入口是单一真相：state.entrance 描述入口，敌人真的从那里来', () => {
+  const s = L.createGame({ seed: 7 });
+  assert.deepEqual(s.entrance, { x: 0, y: CORE_Y, spread: 2 }, '入口必须由逻辑层给出');
+
+  L.plantSeed(s, CORE_X - 1, CORE_Y, 'enemy');
+  L.startBattle(s);
+  // 推进到第一个敌人出生（步长极小，敌人几乎还没走）
+  for (let i = 0; i < 8000 && s.enemies.length === 0; i += 1) {
+    L.drainEvents(s);
+    L.advance(s, 0.001);
+  }
+  assert.ok(s.enemies.length > 0, '第一波应当有敌人出生');
+  const e = s.enemies[0];
+  assert.ok(Math.abs(e.x - s.entrance.x) < 0.5, `敌人应当出生在入口 x=${s.entrance.x}，实际 ${e.x}`);
+  assert.ok(
+    Math.abs(e.y - s.entrance.y) <= s.entrance.spread,
+    `敌人 y=${e.y} 落在入口跨度（${s.entrance.y}±${s.entrance.spread}）之外`,
+  );
+});

@@ -43,7 +43,7 @@
 
 | # | 游戏 | 参考 slug | 玩法内核 | 目录 | 立项 | 设计 | 计划 | 部署 URL | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://jpd1bwyktn03f.space.mcode.cn | **开发中**（阶段 3 已完成 · 阶段 4 待启动） |
+| 8 | Starlight Bastion 星辉堡垒 | `starlight-bastion`（体素塔防/射击） | **规则驱动的形态生成**：种生长核 → 堡垒按可见规则自己长 → 成环共振 | `games/starlight-bastion/` | ✅ 已过 | ✅ 已过 | ✅ 已过 | https://0jcr3fzeo4cbs.space.mcode.cn | **开发中**（阶段 4 画面已达标 · **玩家反馈「没法玩、规则不清晰」待返工**） |
 
 > 三份文档已通过 `node scripts/design-review.mjs games/starlight-bastion`（EXIT=0）。
 >
@@ -133,6 +133,30 @@
 > - 音频与演出都只消费逻辑层已判完的事件，**不成为规则的第二实现**；渲染后端对照仍 `BACKENDS_OK`。
 > - 部署：https://jpd1bwyktn03f.space.mcode.cn（首页与 10 个关键资源 curl 全 200）
 > - 下一轮：**阶段 4 美术达标与交付**（`docs/art-direction.md` + 4 张截图 + 7 维评分卡 + 第 9 道闸门 `scripts/art-review.mjs`，必须自带坏样本自测）。
+
+> **2026-12-06 阶段 4 已完成**（美术达标与交付），门禁 `node scripts/gate.mjs` → `GATE_EXIT=0`（12 道全绿，新增美术表现力 + 闸门自测两道）。
+>
+> - 交付：`docs/art-direction.md`（5 锚点 / 8 主色 + 2 强调色 / 光照四层 / 后期链 4 pass / 材质 / 排版 / 构图）
+>   + `docs/shots/{desktop-idle,desktop-combat,mobile-idle,mobile-combat}.png` + `scripts/shots.mjs`
+>   + `scripts/art-review.mjs`（第 9 道闸门，`--selftest` 造 4 个坏样本自证）
+> - 功能清单扩到 F-001 ~ F-028（新增 **F-028 开火与击杀的视觉反馈**：光束池 + 爆点池）。
+>   **F-005 的画面那一半此前从未上过屏**（适配层 `options.preview` 恒为空），本轮补上。
+> - **7 维评分卡 27 / 29 / 27 / 29**，四张全部 ≥ 25/35；扣分理由逐条写在 `docs/acceptance.md`。
+> - **看图抓出来的真缺陷**：矿脉标称灰 `#46506b` 在这套光照下渲染成 (22,39,70)，
+>   正好撞上断电炮体 `base2` 那一档 —— 玩家分不出「石头」和「没电的炮」。
+>   按渲染管线手算（主光 + 环境 + 半球 + 边缘光 → ACES → sRGB）确认是**光照标定**问题而非代码 bug，
+>   加自发光托底 0.7 后实测落到 (62,81,123)（预测 (62,80,124)）。
+> - 门禁还抓出 2 条本轮自己引入的问题并修掉：`shots.mjs` 的 `console.log` 违反静态审查
+>   （按仓库既有做法改 `process.stdout.write`，**没有改 linter 给自己放行**）、F-028 缺验收行。
+> - 部署：https://0jcr3fzeo4cbs.space.mcode.cn —— 首页与 11 个关键资源 curl 全 200；
+>   另用真浏览器打开线上地址确认**真的渲染出来**（画布 680×680、后期链参数生效、截图 571 KB 非白屏）、
+>   业务代码零报错。仅有托管平台注入的 `agent.minimax.cn` 流量上报在沙箱里因证书校验失败，与本游戏无关。
+> - 已知差距（**不影响交付，但都记在 `docs/acceptance.md`**）：WebGPU 后端仍未在真机验证
+>   （本机适配器是 SwiftShader 软件实现，两条路径实测都落在 WebGL2）；音频实际听感没有人耳审过；
+>   存档读写逻辑已就绪（F-022）但界面尚未提供入口；两张首屏「整体质感」只有 3 分 ——
+>   布防阶段棋盘九成是空的，这是不摆拍的代价。
+> - 下一轮：阶段 1–4 已全部完成，本游戏无待启动阶段。
+
 
 ## 进度快照（2026-11-27）
 
@@ -399,6 +423,7 @@ element-forge 5 条上轮遗留），全部已修并补了回归用例。
 | Tetra Cascade | https://64y65fo9k87yo.space.mcode.cn | 2026-11-30（全仓静态体检：补 `reset_confirm` 缺失键 —— 重置确认框原本显示 "undefined"；前一版 https://jueu578et2o4k.space.mcode.cn） |
 | Ball Foundry | https://vakp34u5tijgg.space.mcode.cn | 2026-11-29（四道门禁全绿 + 僵尸堆 P0 修复 + 过门禁后自查再修「成就列表不刷新」后重新部署；前一版 https://w926zl3ou2xcg.space.mcode.cn，更早 https://rhgu3kwxcpak6.space.mcode.cn） |
 | Townscript 城痕 | https://2isrtuqlgb8pb.space.mcode.cn | 2026-11-30（全仓静态体检：补 `toast_buy` 缺失键 —— 买装备的提示条原本显示 "undefined"；前一版 https://85jd0yydoqp74.space.mcode.cn） |
+| Starlight Bastion 星辉堡垒 | https://0jcr3fzeo4cbs.space.mcode.cn | 2026-12-06（**阶段 4 美术达标**：色板落地 / 光照四层 / 后期链 / 第 9 道闸门；4 张截图评分 27·29·27·29；线上真浏览器确认渲染成功；前一版 https://jpd1bwyktn03f.space.mcode.cn） |
 | Ripple Song 涟歌 | https://12a3ejt6reerc.space.mcode.cn | 2026-12-01（**首屏重构：满屏驻波** —— 标题画面改成满屏驻波演示态 + 正式关卡从稳态起步；顺手修掉「标题页放着不管 45 秒自己判负」与「通关画面两个一模一样的『下一关』」两条真缺陷；前一版 https://odylj9znjbjti.space.mcode.cn，更早 https://1kmv6wsqypd39.space.mcode.cn） |
 
 ## GitHub 同步状态

@@ -147,6 +147,9 @@ export function createGame(options = {}) {
     time: 0,
     grid: { w: GRID_W, h: GRID_H, cells: new Int16Array(GRID_W * GRID_H) },
     elevation: new Int16Array(GRID_W * GRID_H),
+    // 敌人入口：spawnPoint 读这一份，画面上的入口标记也读这一份 ——
+    // 「敌人从哪来」只此一个真相。玩家据此看得到「向敌」这条偏好指向哪里。
+    entrance: { x: 0, y: CORE_Y, spread: 2 },
     veins: [],
     seeds: [],
     branches: [],
@@ -984,18 +987,19 @@ function buildWaveQueue(state, waveIndex) {
   return queue;
 }
 
-/** 敌人生成点：左边缘，晶核行附近。 */
+/** 敌人生成点：state.entrance 描述的那条边（默认左边缘、晶核行附近）。 */
 function spawnPoint(state, seq) {
-  const offset = (seq % 5) - 2;
-  for (let k = 0; k < 5; k += 1) {
-    const y = CORE_Y + offset + k;
-    const x = 0;
+  const { x, y: baseY, spread } = state.entrance;
+  const span = spread * 2 + 1;
+  const offset = (seq % span) - spread;
+  for (let k = 0; k < span; k += 1) {
+    const y = baseY + offset + k;
     if (!inBounds(x, y)) continue;
     if (isCoreCell(x, y)) continue;
     if (state.grid.cells[cellIndex(x, y)] !== 0) continue;
     return { x, y };
   }
-  return { x: 0, y: CORE_Y };
+  return { x, y: baseY };
 }
 
 /**
